@@ -6,7 +6,7 @@ import { isMaintenanceMode, MAINTENANCE_BYPASS_PATHS, MAINTENANCE_PATH } from "@
 import { getAccessTokenCookieOptions, isAccessTokenExpired } from "@/lib/accessTokenCookie";
 import { REFRESH_TOKEN_COOKIE, reissueAccessTokenOnServer } from "@/lib/serverTokenReissue";
 
-const PUBLIC_PATHS: readonly string[] = [
+export const PUBLIC_PATHS: readonly string[] = [
   "/login",
   "/login/oauth/success",
   MAINTENANCE_PATH,
@@ -22,13 +22,31 @@ const PUBLIC_PATHS: readonly string[] = [
   "/favicon.ico",
   "/robots.txt",
   "/sitemap.xml",
-  "/public",
   "/icons",
-  "/test",
   "/webhooks", // 외부 서비스(Sentry 등) 웹훅 수신 - 각 라우트에서 서명으로 검증
   // 개발 서버 Swagger UI가 루트로 요청하는 문서 JSON (next.config.ts rewrites로 백엔드 전달). 운영에는 rewrite가 없어 404
   "/v3/api-docs",
 ];
+
+/**
+ * 로그인이 필요한 화면 (루트 "/"와 그 아래 경로 포함).
+ * 여기에 없는 경로는 로그인하지 않아도 통과시켜, 없는 주소면 Next가 not-found 화면을 띄운다 (GLB-367)
+ * app/ 아래에 로그인이 필요한 화면을 새로 만들면 여기에 추가한다 (middleware.test.ts가 빠진 경로를 잡는다)
+ */
+export const PROTECTED_PATHS: readonly string[] = [
+  "/globe",
+  "/image-metadata",
+  "/nation-select",
+  "/profile",
+  "/record",
+  "/saved-globe",
+  "/withdrawal",
+];
+
+const isProtectedPath = (pathname: string): boolean => {
+  if (pathname === "/") return true;
+  return PROTECTED_PATHS.some(p => pathname === p || pathname.startsWith(`${p}/`));
+};
 
 const AUTH_REQUIRED_BUT_ALLOW_ROUTING: readonly string[] = [
   "/", // 홈 페이지에서 여행 데이터 확인 후 라우팅
@@ -113,7 +131,8 @@ export async function middleware(request: NextRequest) {
     return withReissuedCookies(NextResponse.redirect(url), reissued);
   }
 
-  if (!token && !isPublicPath(pathname)) {
+  // 로그인이 필요한 화면만 로그인으로 보낸다. 없는 경로는 404 화면이 뜨도록 그대로 통과시킨다 (GLB-367)
+  if (!token && isProtectedPath(pathname) && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return withReissuedCookies(NextResponse.redirect(url), reissued);
