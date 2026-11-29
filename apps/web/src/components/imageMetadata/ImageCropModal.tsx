@@ -210,7 +210,7 @@ export const ImageCropModal = ({ image, onClose, onSave, photoIndex = 0 }: Image
 
   return createPortal(
     <div ref={modalRef} className="image-crop-modal fixed inset-0 z-[100] bg-black touch-none">
-      <div className="max-w-md mx-auto w-full h-full relative">
+      <div className="max-w-lg mx-auto w-full h-full relative">
         {/* 헤더 - 절대 위치 */}
         <div className="absolute top-0 left-0 right-0 z-10">
           <Header

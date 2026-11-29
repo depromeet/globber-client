@@ -66,8 +66,8 @@ export const RecordClient = ({ initialData }: RecordClientProps) => {
 
   return (
     <main className="flex items-center justify-center min-h-dvh w-full bg-surface-secondary">
-      <div className="bg-surface-secondary relative w-full max-w-128 h-dvh flex flex-col">
-        <div className="max-w-128 mx-auto w-full shrink-0">
+      <div className="bg-surface-secondary relative w-full max-w-lg h-dvh flex flex-col">
+        <div className="max-w-lg mx-auto w-full shrink-0">
           <Header
             variant="navy"
             leftIcon="back"

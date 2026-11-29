@@ -4,7 +4,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { ClientLayout } from "@/components/common/ClientLayout";
 import { env } from "@/config/env";
-import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, OG_IMAGE, SITE_NAME, SITE_URL } from "@/constants/site";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, OG_IMAGE, SITE_NAME, SITE_URL, THEME_COLOR } from "@/constants/site";
 
 import "./globals.css";
 
@@ -34,6 +34,14 @@ export const metadata: Metadata = {
       { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/favicon.png", sizes: "96x96", type: "image/png" },
     ],
+    // iOS 홈 화면 아이콘 (GLB-284)
+    apple: [{ url: "/icons/app/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  // 홈 화면에 추가하면 앱처럼 열리고 상태 표시줄을 배경색에 맞춘다 (GLB-284)
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "black-translucent",
   },
   verification: {
     google: "MdK2I7MZCVFYo8ETh4nNJGQY4V2rug-_9fkgw-G4H94",
@@ -47,6 +55,8 @@ export const viewport: Viewport = {
   // iOS가 env(safe-area-inset-*)를 실제 값으로 주도록 화면 끝까지 그린다 (GLB-357)
   // 하단 고정 요소는 globals.css의 --safe-area-bottom 변수로 홈 인디케이터 여백을 둔다
   viewportFit: "cover",
+  // 모바일 브라우저 주소창 색을 어두운 배경에 맞춘다 (GLB-284)
+  themeColor: THEME_COLOR,
 };
 
 export default function RootLayout({
