@@ -229,7 +229,7 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
       }
 
       router.replace(newUrl);
-      toast.success("도시가 삭제되었습니다. 저장 시 변경사항이 반영됩니다");
+      toast.success("도시가 삭제됐어요. 저장 시 변경사항이 반영돼요.");
     } else {
       setConfirmId(cityId);
     }
@@ -295,7 +295,7 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
 
     router.replace(newUrl);
 
-    toast.success("도시가 삭제되었습니다. 저장 시 변경사항이 반영됩니다");
+    toast.success("도시가 삭제됐어요. 저장 시 변경사항이 반영돼요.");
   };
 
   const handleCancelDelete = () => setConfirmId(null);

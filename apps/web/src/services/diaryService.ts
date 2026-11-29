@@ -92,7 +92,7 @@ export const uploadTravelPhoto = async (file: File, token?: string): Promise<str
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   const { presignedUrl, s3Key, uploadHeaders } = await getS3UploadUrl(
@@ -133,7 +133,7 @@ export const createDiary = async (params: CreateDiaryParams, token?: string): Pr
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   const response = await apiPost<CreateDiaryResponse>("/api/v1/diaries", params, authToken);
@@ -161,7 +161,7 @@ export const getDiaryDetail = async (diaryId: string | number, token?: string): 
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   try {
@@ -170,7 +170,7 @@ export const getDiaryDetail = async (diaryId: string | number, token?: string): 
   } catch (error) {
     logger.error("[getDiaryDetail] 실패:", error);
     if (error instanceof ApiError) throw error;
-    throw new Error("여행 기록을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요.");
+    throw new Error("여행 기록을 불러오는 데 실패했어요. 잠시 후 다시 시도해 주세요.");
   }
 };
 
@@ -200,7 +200,7 @@ export const getDiariesByUuid = async (uuid: string, token?: string): Promise<Di
     logger.error("[getDiariesByUuid] 실패:", error);
     // 서버 페이지가 handleServerError로 401·5xx를 구분할 수 있도록 상태 코드를 유지함 (GLB-242)
     if (error instanceof ApiError) throw error;
-    throw new Error("여행 기록을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요.");
+    throw new Error("여행 기록을 불러오는 데 실패했어요. 잠시 후 다시 시도해 주세요.");
   }
 };
 
@@ -225,14 +225,14 @@ export const deleteDiary = async (diaryId: string | number, token?: string): Pro
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   try {
     await apiDelete(`/api/v1/diaries/${diaryId}`, undefined, authToken);
   } catch (error) {
     logger.error("[deleteDiary] 실패:", error);
-    throw new Error("여행 기록 삭제에 실패했습니다. 잠시 후 다시 시도해주세요.");
+    throw new Error("여행 기록 삭제에 실패했어요. 잠시 후 다시 시도해 주세요.");
   }
 };
 
@@ -292,7 +292,7 @@ export const updateDiary = async (
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   try {
@@ -300,6 +300,6 @@ export const updateDiary = async (
   } catch (error) {
     logger.error("[updateDiary] 실패:", error);
     if (error instanceof ApiError) throw error;
-    throw new Error("여행 기록 수정에 실패했습니다. 잠시 후 다시 시도해주세요.");
+    throw new Error("여행 기록 수정에 실패했어요. 잠시 후 다시 시도해 주세요.");
   }
 };

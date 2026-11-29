@@ -35,7 +35,7 @@ export const getBookmarks = async (token?: string, useToken = true): Promise<Boo
     }
 
     if (!authToken) {
-      throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+      throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     }
   }
 
@@ -56,7 +56,7 @@ export const getBookmarks = async (token?: string, useToken = true): Promise<Boo
     // 고정 문구로 감싸면 status·endpoint·스택이 사라지므로 원본을 먼저 보고함 (GLB-240)
     reportError(error, { tags: { feature: "bookmark_list" } });
     // 화면에는 API 오류 원문 대신 고정 문구를 보여 줌 (GLB-240)
-    throw new Error("저장된 지구본 목록을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요.", { cause: error });
+    throw new Error("저장된 지구본 목록을 불러오는 데 실패했어요. 잠시 후 다시 시도해 주세요.", { cause: error });
   }
 };
 
@@ -129,7 +129,7 @@ export const removeBookmark = async (targetMemberId: number, options?: BookmarkR
   const { token } = getAuthInfo();
 
   if (!token) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   // 401을 포함한 원본 오류를 그대로 던져 MutationCache가 Sentry에 보고하게 함 (GLB-240)

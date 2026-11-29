@@ -38,7 +38,7 @@ export const getValidatedAuthToken = (token?: string): string => {
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   return authToken;

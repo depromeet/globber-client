@@ -22,7 +22,7 @@ describe("getUserErrorMessage", () => {
 
   it("다시 로그인하라는 안내는 그대로 보여 준다", () => {
     expect(getUserErrorMessage(new Error(AUTH_MISSING_MESSAGE), FALLBACK)).toBe(AUTH_MISSING_MESSAGE);
-    expect(getUserErrorMessage(new LoginRequiredError(), FALLBACK)).toBe("로그인이 필요합니다.");
+    expect(getUserErrorMessage(new LoginRequiredError(), FALLBACK)).toBe("로그인이 필요해요.");
   });
 });
 

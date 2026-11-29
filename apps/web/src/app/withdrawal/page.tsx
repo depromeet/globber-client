@@ -30,7 +30,7 @@ export default function WithdrawalPage() {
             <section>
               <h2 className="text-lg font-bold text-text-primary mb-4">유의사항</h2>
               <ul className="text-sm text-text-secondary leading-relaxed space-y-3 list-disc list-inside">
-                <li>탈퇴 후 같은 카카오 계정으로 재가입할 수 있습니다.</li>
+                <li>탈퇴 후 같은 카카오 계정으로 재가입할 수 있어요.</li>
                 <li>탈퇴 전에 작성한 모든 여행 기록, 사진, 친구 관계 등이 완전히 삭제됩니다. 복구는 불가능합니다.</li>
               </ul>
             </section>

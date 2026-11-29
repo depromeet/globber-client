@@ -12,13 +12,13 @@ const isFutureYearMonth = (year: number, month: number, now: Date) =>
 // 날짜 형식 검증 (YYYY.MM). 형식·월 범위를 본 뒤, 1900년 1월부터 이번 달까지만 허용한다
 export const yearMonthSchema = z
   .string()
-  .regex(/^\d{4}\.\d{2}$/, { message: "YYYY.MM 형식으로 입력해주세요." })
+  .regex(/^\d{4}\.\d{2}$/, { message: "YYYY.MM 형식으로 입력해 주세요." })
   .refine(
     value => {
       const [, month] = value.split(".").map(Number);
       return month >= 1 && month <= 12;
     },
-    { message: "유효한 월(01-12)을 입력해주세요." }
+    { message: "유효한 월(01-12)을 입력해 주세요." }
   )
   .refine(
     value => {

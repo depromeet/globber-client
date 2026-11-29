@@ -35,7 +35,7 @@ type UseDiaryActionProps = {
 // 서버가 width·height를 1 이상으로 받으므로, 크기를 모르는 사진은 1로 보낸다 (실제 크기 측정은 GLB-277)
 const buildPhotoPayload = async (metadata: UploadMetadata, fallbackMonth: string, defaultDimension: number = 1) => {
   if (!metadata.photoCode) {
-    throw new Error("사진 정보가 없습니다. 다시 시도해주세요.");
+    throw new Error("사진 정보가 없어요. 다시 시도해 주세요.");
   }
 
   const { location, dimensions, customDate, timestamp, selectedTag, tag } = metadata;
@@ -108,11 +108,11 @@ export const useDiaryAction = ({
   const handleSave = async () => {
     if (isProcessing) return;
     if (!isCityIdValid) {
-      toast.error("도시 정보가 없습니다. 기록을 생성할 수 없어요.");
+      toast.error("도시 정보가 없어요. 기록을 생성할 수 없어요.");
       return;
     }
     if (metadataList.length === 0) {
-      toast.error("업로드된 사진이 없습니다.");
+      toast.error("업로드된 사진이 없어요.");
       return;
     }
 
@@ -208,7 +208,7 @@ export const useDiaryAction = ({
         screen: "record_save",
         error_code: errorCode,
       });
-      toast.error(getUserErrorMessage(error, "여행 기록 저장에 실패했습니다."));
+      toast.error(getUserErrorMessage(error, "여행 기록 저장에 실패했어요."));
       setIsProcessing(false);
     }
   };

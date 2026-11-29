@@ -35,14 +35,14 @@ export const normalizeNickname = (value: string) => value.trim();
 const createNicknameSchema = (unchangedNickname?: string) =>
   z
     .string()
-    .min(1, { message: "닉네임을 입력해주세요." })
+    .min(1, { message: "닉네임을 입력해 주세요." })
     // 공백만 입력한 닉네임은 빈 값으로 봄 (GLB-210)
-    .refine(value => value.trim().length > 0, { message: "닉네임을 입력해주세요." })
+    .refine(value => value.trim().length > 0, { message: "닉네임을 입력해 주세요." })
     .max(PROFILE_VALIDATION.MAX_NICKNAME_LENGTH, {
       message: `닉네임은 ${PROFILE_VALIDATION.MAX_NICKNAME_LENGTH}자 이하여야 합니다.`,
     })
     .refine(value => value === unchangedNickname || !containsEmoji(value), {
-      message: "이모지는 사용할 수 없습니다.",
+      message: "이모지는 사용할 수 없어요.",
     });
 
 export const nicknameSchema = createNicknameSchema();

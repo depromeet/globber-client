@@ -203,7 +203,7 @@ export const GlobeFooter = ({
           screen: viewMode === "globe" ? "globe_other" : "list_other",
           click_code: "home.other.bottom.action.bookmark",
         });
-        toast.success("저장이 해제되었습니다.", saveToastOptions);
+        toast.success("저장이 해제됐어요.", saveToastOptions);
       } else {
         await addBookmark({ targetMemberId: memberId });
         sendGAEvent("event", "home_bookmark_add", {
@@ -211,7 +211,7 @@ export const GlobeFooter = ({
           screen: viewMode === "globe" ? "globe_other" : "list_other",
           click_code: "home.other.bottom.action.bookmark",
         });
-        toast.success("저장되었습니다.", saveToastOptions);
+        toast.success("저장됐어요.", saveToastOptions);
       }
     } catch (error) {
       setIsBookmarked(previousState);

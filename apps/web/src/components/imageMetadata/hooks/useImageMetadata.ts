@@ -163,7 +163,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
       } catch (error) {
         if (!isCancelled) {
           reportError(error, { tags: { feature: "record_edit_load" } });
-          toast.error(getUserErrorMessage(error, "여행 기록 정보를 불러오지 못했습니다."));
+          toast.error(getUserErrorMessage(error, "여행 기록 정보를 불러오지 못했어요."));
           router.replace("/record");
         }
       } finally {
@@ -270,7 +270,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
           reportError(reason, { tags: { feature: "photo_upload", step: "process_file" } });
         });
         if (failures.length > 0 || processed.some(({ metadata }) => metadata.status !== "completed")) {
-          toast.error("업로드에 실패했습니다");
+          toast.error(IMAGE_UPLOAD_ERROR_MESSAGE);
         }
 
         if (results.length === 0) return;
@@ -419,7 +419,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
       );
     } catch (error) {
       reportError(error, { tags: { feature: "photo_upload", step: "crop_upload" } });
-      toast.error("자른 사진 업로드에 실패했습니다. 다시 시도해주세요.");
+      toast.error("자른 사진 업로드에 실패했어요. 다시 시도해 주세요.");
       throw error;
     } finally {
       uploadInProgressRef.current = false;

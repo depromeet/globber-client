@@ -27,7 +27,7 @@ export const WithdrawalDialog = ({ isOpen, onOpenChange, onConfirm, isLoading = 
     try {
       await onConfirm();
     } catch (err) {
-      toast.error(getUserErrorMessage(err, "회원 탈퇴에 실패했습니다. 다시 시도해주세요."));
+      toast.error(getUserErrorMessage(err, "회원 탈퇴에 실패했어요. 다시 시도해 주세요."));
     }
   }, [onConfirm]);
 

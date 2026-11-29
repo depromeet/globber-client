@@ -71,7 +71,7 @@ it("목록 조회가 5xx로 실패하면 원본 ApiError를 보고하고 화면�
   vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
 
   await expect(getBookmarks("token")).rejects.toThrow(
-    "저장된 지구본 목록을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요."
+    "저장된 지구본 목록을 불러오는 데 실패했어요. 잠시 후 다시 시도해 주세요."
   );
   expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ status: 500 }), expect.anything());
 });

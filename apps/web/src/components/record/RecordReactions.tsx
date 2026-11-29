@@ -42,7 +42,7 @@ type RecordReactionsProps = {
 const MAX_EMPTY_SLOTS = 4;
 // 연달아 실패한 요청마다 alert·confirm이 반복되지 않도록, 직전 알림 이후 이 시간 동안은 다시 띄우지 않는다
 const ERROR_ALERT_COOLDOWN_MS = 2000;
-const LOGIN_REQUIRED_MESSAGE = "로그인이 필요합니다. 다시 로그인해주세요.";
+const LOGIN_REQUIRED_MESSAGE = "로그인이 필요해요. 다시 로그인해 주세요.";
 
 // 떠오르는 이모지 개수(3~5개). 클릭할 때만 호출하므로 컴포넌트 밖 함수로 둔다
 const pickFloatingEmojiCount = () => Math.floor(Math.random() * 3) + 3;
@@ -304,7 +304,7 @@ export const RecordReactions = ({ recordId, initialReactions = [], isOwner = fal
       // 실패하면 누르기 전 상태로 되돌린다
       applyReaction(reaction);
 
-      handleErrorAlert(error, "이모지 누르기에 실패했습니다");
+      handleErrorAlert(error, "이모지 누르기에 실패했어요.");
     } finally {
       pendingCodesRef.current.delete(reactionCode);
     }
@@ -351,7 +351,7 @@ export const RecordReactions = ({ recordId, initialReactions = [], isOwner = fal
 
       setShowEmojiPicker(false);
     } catch (error) {
-      handleErrorAlert(error, "이모지 등록에 실패했습니다");
+      handleErrorAlert(error, "이모지 등록에 실패했어요.");
     } finally {
       pendingCodesRef.current.delete(code);
     }
