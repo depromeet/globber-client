@@ -83,14 +83,26 @@ const GlobePage = () => {
         const isMyGlobeCheck = myUuid === urlUuid;
         setIsMyGlobe(isMyGlobeCheck);
 
+        // 서로 기다릴 필요가 없는 지구본 데이터와 여행 기록 목록은 함께 요청한다 (GLB-203)
         // URL의 uuid로 지구본 데이터 요청 (토큰 없이)
-        const globeResponse = await getGlobeData(urlUuid, undefined, false);
-        let insightResponse: string | undefined;
+        const [globeResponse, diaryData] = await Promise.all([
+          getGlobeData(urlUuid, undefined, false),
+          getDiariesList(urlUuid),
+        ]);
+        const globeMemberId = globeResponse?.data?.memberId;
 
-        if (globeResponse?.data?.memberId) insightResponse = await getTravelInsight(globeResponse.data.memberId, false);
+        // memberId가 필요한 여행 인사이트와 (타인 지구본의) 북마크 상태도 함께 요청한다
+        const [insightResponse, isAlreadyBookmarked] = await Promise.all([
+          globeMemberId ? getTravelInsight(globeMemberId, false) : Promise.resolve(undefined),
+          !isMyGlobeCheck && globeMemberId
+            ? getBookmarks()
+                .then(bookmarks => bookmarks.some(({ memberId }) => memberId === globeMemberId))
+                // 북마크 목록 조회 실패 시 기본값 유지
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
 
-        // 여행 기록 데이터를 가져와서 도시별/국가별 썸네일 생성
-        const diaryData = await getDiariesList(urlUuid);
+        // 여행 기록 데이터로 도시별/국가별 썸네일 생성
         const {
           cityThumbnails,
           countryThumbnails: countryThumbMap,
@@ -123,15 +135,8 @@ const GlobePage = () => {
           if (!isMyGlobeCheck && globeResponse.data.memberId) {
             setTargetMemberId(globeResponse.data.memberId);
 
-            // 북마크 상태 확인
-            try {
-              const bookmarks = await getBookmarks();
-              const isAlreadyBookmarked = bookmarks.some(({ memberId }) => memberId === globeResponse.data.memberId);
-
-              setIsBookmarked(isAlreadyBookmarked);
-            } catch {
-              // 북마크 목록 조회 실패 시 기본값 유지
-            }
+            // 북마크 상태 반영 (조회 실패 시 기본값 유지)
+            if (isAlreadyBookmarked !== null) setIsBookmarked(isAlreadyBookmarked);
           }
         }
         setTravelInsight(insightResponse || "");
