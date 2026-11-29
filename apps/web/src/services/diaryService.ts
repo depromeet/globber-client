@@ -136,7 +136,9 @@ export const createDiary = async (params: CreateDiaryParams, token?: string): Pr
     throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
   }
 
-  const response = await apiPost<CreateDiaryResponse>("/api/v1/diaries", params, authToken);
+  const response = await apiPost<CreateDiaryResponse>("/api/v1/diaries", params, authToken, {
+    skipGlobalErrorHandling: true,
+  });
 
   return response.data.diaryId;
 };
@@ -229,7 +231,7 @@ export const deleteDiary = async (diaryId: string | number, token?: string): Pro
   }
 
   try {
-    await apiDelete(`/api/v1/diaries/${diaryId}`, undefined, authToken);
+    await apiDelete(`/api/v1/diaries/${diaryId}`, undefined, authToken, { skipGlobalErrorHandling: true });
   } catch (error) {
     logger.error("[deleteDiary] 실패:", error);
     throw new Error("여행 기록 삭제에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -296,7 +298,7 @@ export const updateDiary = async (
   }
 
   try {
-    await apiPut(`/api/v1/diaries/${diaryId}`, params, authToken);
+    await apiPut(`/api/v1/diaries/${diaryId}`, params, authToken, { skipGlobalErrorHandling: true });
   } catch (error) {
     logger.error("[updateDiary] 실패:", error);
     if (error instanceof ApiError) throw error;

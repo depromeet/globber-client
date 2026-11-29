@@ -7,7 +7,7 @@
 - 요청 주소는 `NEXT_PUBLIC_API_BASE_URL` + `endpoint`입니다. 기본값은 `https://globber.world`이고, 개발 서버는 `https://dev.globber.world`입니다(끝에 `/api`를 붙이지 않음).
 - 백엔드 경로는 모두 `/api/v1/...`로 시작합니다(예: `/api/v1/cities/favorites`, `/api/v1/auth/token`).
 - 모든 요청은 기본 10초(`DEFAULT_REQUEST_TIMEOUT_MS`) 뒤에 끊기고 `ApiError(408)`가 됩니다.
-- 실패하면 `ApiError`(`status`, `endpoint`)를 던집니다. 클라이언트에서 401·5xx가 나면 오류 화면으로 이동합니다(`apiGet`은 `skipGlobalErrorHandling`으로 끌 수 있음).
+- 실패하면 `ApiError`(`status`, `endpoint`)를 던집니다. 클라이언트에서 401·5xx가 나면 기본적으로 오류 화면으로 이동하며, 화면별 실패 처리가 필요하면 모든 요청 메서드에서 `skipGlobalErrorHandling` 옵션으로 끌 수 있습니다.
 
 ## 함수
 

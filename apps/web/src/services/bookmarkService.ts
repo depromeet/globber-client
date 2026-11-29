@@ -62,7 +62,7 @@ export const getBookmarks = async (token?: string, useToken = true): Promise<Boo
 
 /** 북마크 추가·해제 요청 옵션 */
 export type BookmarkRequestOptions = {
-  /** 5xx·시간 초과(408)에도 오류 화면으로 이동하지 않고 호출부가 직접 안내할 때 사용. 401은 전역 처리 유지 */
+  /** 레거시 호출 옵션. 북마크 쓰기 요청은 화면별 처리를 위해 항상 전역 오류 처리를 건너뜀 */
   skipServerErrorRedirect?: boolean;
 };
 
@@ -102,7 +102,11 @@ export const addBookmark = async (
   }
 
   try {
-    await apiPost(`/api/v1/bookmarks`, { targetMemberId }, token, options);
+    await apiPost(`/api/v1/bookmarks`, { targetMemberId }, token, {
+      ...options,
+      // 401은 아래에서 기존 로그인 이동으로, 그 외 실패는 호출부에서 안내한다.
+      skipGlobalErrorHandling: true,
+    });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       redirectToLogin(onLoginGate);
@@ -134,5 +138,8 @@ export const removeBookmark = async (targetMemberId: number, options?: BookmarkR
 
   // 401을 포함한 원본 오류를 그대로 던져 MutationCache가 Sentry에 보고하게 함 (GLB-240)
   // 화면 문구는 호출부가 고정 문구로 정함
-  await apiDelete(`/api/v1/bookmarks/${targetMemberId}`, undefined, token, options);
+  await apiDelete(`/api/v1/bookmarks/${targetMemberId}`, undefined, token, {
+    ...options,
+    skipGlobalErrorHandling: true,
+  });
 };

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     if (!globeResponse?.data) {
       // openGraph·twitter는 루트 layout의 기본값을 물려받음 (GLB-243)
-      return { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION };
+      return { title: { absolute: DEFAULT_TITLE }, description: DEFAULT_DESCRIPTION };
     }
 
     const { nickname } = globeResponse.data;
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const pageDescription = nickname ? `${nickname}님의 여행 기록을 담은 지구본을 확인해보세요!` : DEFAULT_DESCRIPTION;
 
     return {
-      title: pageTitle,
+      title: nickname ? `${nickname}님의 지구본` : { absolute: DEFAULT_TITLE },
       description: pageDescription,
       openGraph: {
         title: pageTitle,
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   } catch {
     // 에러 발생 시 기본 메타데이터 반환
-    return { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION };
+    return { title: { absolute: DEFAULT_TITLE }, description: DEFAULT_DESCRIPTION };
   }
 }
 
