@@ -30,44 +30,63 @@ export const BaseInputBottomSheet = ({
   children,
   isValid,
 }: BaseInputBottomSheetProps) => {
+  /** 이 바텀시트가 직접 쌓은 history 항목이 아직 남아 있는지 */
   const historyPushedRef = useRef(false);
-  const isClosingRef = useRef(false);
+  /** 버튼으로 닫으며 부른 history.back이 아직 끝나지 않았는지 (이때 오는 popstate는 닫기로 보지 않는다) */
+  const pendingBackRef = useRef(false);
+  const isOpenRef = useRef(isOpen);
+  const onCloseRef = useRef(onClose);
+
+  // popstate 처리에서 최신 값을 쓰도록 ref에 담는다
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
-    if (isOpen && !historyPushedRef.current) {
-      // 바텀시트가 열릴 때 히스토리 엔트리 추가
+    const pushEntry = () => {
       window.history.pushState({ bottomSheetOpen: true }, "");
       historyPushedRef.current = true;
-      isClosingRef.current = false;
-    }
+    };
 
     const handlePopState = () => {
-      if (isOpen && historyPushedRef.current && !isClosingRef.current) {
-        // 뒤로가기로 바텀시트 닫기
-        isClosingRef.current = true;
+      // 버튼으로 닫으며 되돌린 항목: 그 사이 다시 열렸다면 이제 항목을 쌓는다
+      if (pendingBackRef.current) {
+        pendingBackRef.current = false;
+        if (isOpenRef.current && !historyPushedRef.current) pushEntry();
+        return;
+      }
+      // 뒤로가기·스와이프로 바텀시트 닫기
+      if (isOpenRef.current && historyPushedRef.current) {
         historyPushedRef.current = false;
-        onClose();
+        onCloseRef.current();
       }
     };
 
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
     if (isOpen) {
-      window.addEventListener("popstate", handlePopState);
+      // 바텀시트가 열릴 때 히스토리 엔트리 추가 (되돌리는 중이면 되돌린 뒤 popstate에서 쌓는다)
+      if (!historyPushedRef.current && !pendingBackRef.current) {
+        window.history.pushState({ bottomSheetOpen: true }, "");
+        historyPushedRef.current = true;
+      }
+      return;
     }
 
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-      // 바텀시트가 닫힐 때 히스토리 정리 (닫기 버튼 등으로 닫힌 경우)
-      if (!isOpen && historyPushedRef.current && !isClosingRef.current) {
-        // 히스토리에 추가한 엔트리가 아직 남아있다면 제거
-        // replaceState를 사용하여 현재 상태를 교체 (뒤로가기 이벤트 발생 방지)
-        if (window.history.state?.bottomSheetOpen) {
-          window.history.replaceState(null, "");
-        }
-        historyPushedRef.current = false;
+    // 확인·X 버튼으로 닫힌 경우: 직접 쌓은 항목이 남아 있으면 history.back으로 걷어 낸다 (GLB-188)
+    // replaceState는 항목을 지우지 않아 같은 주소의 항목이 쌓이고, 뒤로가기를 그만큼 더 눌러야 했다
+    if (historyPushedRef.current) {
+      historyPushedRef.current = false;
+      if (window.history.state?.bottomSheetOpen) {
+        pendingBackRef.current = true;
+        window.history.back();
       }
-      isClosingRef.current = false;
-    };
-  }, [isOpen, onClose]);
+    }
+  }, [isOpen]);
 
   return (
     <BottomSheet open={isOpen} onOpenChange={open => !open && onClose()}>
