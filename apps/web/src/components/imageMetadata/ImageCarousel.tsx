@@ -134,12 +134,8 @@ export const ImageCarousel = ({
     onDateChange?.(null);
   };
 
+  // 위치 칩처럼 날짜 칩도 누르면 편집 창을 연다. 삭제는 칩의 X 버튼으로만 한다 (GLB-261)
   const handleDateChipClick = () => {
-    if (hasDate) {
-      handleDateClear();
-      return;
-    }
-
     setIsDateSelectModalOpen(true);
   };
 
@@ -309,6 +305,7 @@ export const ImageCarousel = ({
         onConfirm={handleConfirmDate}
         photoIndex={photoIndex}
         hasExistingDate={hasDate}
+        initialDate={displayDate}
       />
       <LocationSelectBottomSheet
         isOpen={isLocationSelectModalOpen}

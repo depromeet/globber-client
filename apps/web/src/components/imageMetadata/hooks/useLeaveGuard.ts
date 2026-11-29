@@ -38,6 +38,8 @@ export const useLeaveGuard = ({ enabled, armed, shouldBlock, onBlocked }: UseLea
   const shouldBlockRef = useRef(shouldBlock);
   const onBlockedRef = useRef(onBlocked);
   const activeRef = useRef(false);
+  /** 버튼으로 닫힌 바텀시트 항목이 되돌려지는 중이라, 되돌린 뒤에 가드를 쌓아야 하는지 (GLB-188) */
+  const pendingArmRef = useRef(false);
   const releasingRef = useRef(false);
   /** 진행 중인 release (중복 호출은 같은 결과를 기다린다) */
   const pendingReleaseRef = useRef<Promise<boolean | null> | null>(null);
@@ -71,13 +73,25 @@ export const useLeaveGuard = ({ enabled, armed, shouldBlock, onBlocked }: UseLea
   // 변경 내용이 생기면 가드 항목을 쌓고 뒤로가기를 지켜본다
   useEffect(() => {
     if (!enabled || !armed || activeRef.current) return;
-    if (!isOwnGuard(window.history.state)) pushGuardEntry();
     activeRef.current = true;
+    // 바텀시트 항목 위에 가드를 쌓으면, 바텀시트가 그 항목을 걷어 낼 때 가드가 대신 사라진다.
+    // 바텀시트 항목이 걷힌 뒤(popstate) 쌓는다
+    if (readState(window.history.state).bottomSheetOpen) {
+      pendingArmRef.current = true;
+      return;
+    }
+    if (!isOwnGuard(window.history.state)) pushGuardEntry();
   }, [enabled, armed, isOwnGuard, pushGuardEntry]);
 
   useEffect(() => {
     if (!enabled) return;
     const handlePopState = (event: PopStateEvent) => {
+      if (pendingArmRef.current && !releasingRef.current) {
+        if (readState(event.state).bottomSheetOpen) return;
+        pendingArmRef.current = false;
+        if (!isOwnGuard(event.state)) pushGuardEntry();
+        return;
+      }
       if (!activeRef.current || releasingRef.current) return;
       // 가드 위(바텀시트 등)에서 가드로 돌아온 경우
       if (isOwnGuard(event.state)) return;
@@ -113,6 +127,7 @@ export const useLeaveGuard = ({ enabled, armed, shouldBlock, onBlocked }: UseLea
     if (pendingReleaseRef.current) return pendingReleaseRef.current;
     if (!activeRef.current) return Promise.resolve(true);
     activeRef.current = false;
+    pendingArmRef.current = false;
     if (isOwnBase(window.history.state)) return Promise.resolve(true);
 
     const promise = new Promise<boolean | null>(resolve => {

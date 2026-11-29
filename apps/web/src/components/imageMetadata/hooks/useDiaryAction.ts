@@ -137,7 +137,8 @@ export const useDiaryAction = ({
     setIsProcessing(true);
 
     try {
-      const fallbackMonth = new Date().toISOString().slice(0, 7).replace("-", "");
+      // 기기 시간 기준 이번 달. toISOString(UTC)을 쓰면 한국 시간 매월 1일 0~9시에 이전 달이 된다 (GLB-295)
+      const fallbackMonth = toYearMonth(new Date()) as string;
 
       // 화면에 보이는 순서(metadataList 배열 순서)가 저장 순서다. 서버는 photos 배열 순서(0부터)를 사진 표시 순서로 저장한다.
       // originalIndex는 삭제 후 다시 매겨지지 않아 새 사진과 순서가 뒤집힐 수 있으므로 쓰지 않는다
