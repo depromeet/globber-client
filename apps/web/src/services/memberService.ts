@@ -72,7 +72,9 @@ export const createMemberTravels = async (cities: City[]): Promise<CreateTravelR
     }
 
     const travelRecords = convertCitiesToTravelRecords(cities);
-    const data = await apiPost<CreateTravelRecordsResponse>(`/api/v1/member-travels`, travelRecords, token);
+    const data = await apiPost<CreateTravelRecordsResponse>(`/api/v1/member-travels`, travelRecords, token, {
+      skipGlobalErrorHandling: true,
+    });
 
     return data;
   } catch (error) {
@@ -164,7 +166,9 @@ export const deleteMemberTravel = async (cityId: number, token?: string): Promis
       throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     }
 
-    await apiDelete<void>(`/api/v1/member-travels/${cityId}`, undefined, authToken);
+    await apiDelete<void>(`/api/v1/member-travels/${cityId}`, undefined, authToken, {
+      skipGlobalErrorHandling: true,
+    });
   } catch (error) {
     logger.error("Failed to delete member travel:", error);
     throw error;

@@ -11,7 +11,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   // 상대 경로로 적은 OG 이미지·URL을 운영 도메인 기준 절대 주소로 바꾸기 위해 둠
   metadataBase: new URL(SITE_URL),
-  title: DEFAULT_TITLE,
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Globber",
+  },
   description: DEFAULT_DESCRIPTION,
   // 하위 페이지와 공유 지구본 실패 분기가 그대로 물려받는 기본 공유 미리보기 (GLB-243)
   openGraph: {
