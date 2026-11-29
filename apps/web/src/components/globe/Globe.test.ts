@@ -15,13 +15,21 @@ const state = vi.hoisted(() => ({
   select: vi.fn(),
   router: { push: vi.fn() },
   worldReady: true,
+  globeApi: null as null | Record<string, unknown>,
 }));
-vi.mock("next/dynamic", () => ({
-  default: () => (props: typeof state.props) => {
-    state.props = props;
-    return null;
-  },
-}));
+vi.mock("next/dynamic", async () => {
+  const { forwardRef, useImperativeHandle, useLayoutEffect } = await import("react");
+  return {
+    default: () =>
+      forwardRef((props: typeof state.props, ref) => {
+        useLayoutEffect(() => {
+          state.props = props;
+        });
+        useImperativeHandle(ref, () => state.globeApi as never, []);
+        return null;
+      }),
+  };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => state.router }));
 vi.mock("@next/third-parties/google", () => ({ sendGAEvent: vi.fn() }));
 vi.mock("@/lib/globe/globeMaterial", () => ({ createGlobeMaterial: () => ({}) }));
@@ -110,6 +118,33 @@ it("지형 데이터가 로딩 중이면 내부 지구본도 진행 상태를 �
   } finally {
     await act(async () => root.unmount());
     state.worldReady = true;
+    dom.window.close();
+  }
+});
+
+it("언마운트하면 WebGL 렌더러를 해제한다 (GLB-207)", async () => {
+  const dom = new JSDOM("", { url: "http://localhost" });
+  vi.stubGlobal("window", dom.window);
+  vi.stubGlobal("document", dom.window.document);
+  vi.stubGlobal("React", React);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const renderer = { dispose: vi.fn(), forceContextLoss: vi.fn() };
+  state.globeApi = {
+    renderer: () => renderer,
+    pointOfView: () => ({ lat: 0, lng: 0, altitude: 2.5 }),
+    controls: () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  };
+  state.items = [];
+  const container = dom.window.document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(Globe, { travelPatterns: [], currentGlobeIndex: 0 })));
+    expect(renderer.dispose).not.toHaveBeenCalled();
+    await act(async () => root.unmount());
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+    expect(renderer.forceContextLoss).toHaveBeenCalledOnce();
+  } finally {
+    state.globeApi = null;
     dom.window.close();
   }
 });

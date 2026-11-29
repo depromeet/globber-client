@@ -374,3 +374,18 @@ export const createCityClickHandler = (
     else window.location.href = path;
   };
 };
+
+/**
+ * 라벨 안의 role="button" 요소(도시 '+' 버튼 등)를 Enter·Space로 누를 수 있게 한다 (GLB-346)
+ * 라벨 HTML은 문자열로 그려 button 요소가 아니므로, 키를 누르면 라벨의 click 처리로 넘긴다
+ */
+export const createLabelButtonKeyHandler = (label: HTMLElement) => {
+  return (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target as Element | null;
+    if (!target?.closest?.('[role="button"]')) return;
+    // Space가 화면을 스크롤하지 않도록 막는다
+    event.preventDefault();
+    label.click();
+  };
+};
