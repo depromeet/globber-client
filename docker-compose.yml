@@ -1,3 +1,9 @@
+# 로컬에서 운영과 같은 Docker 이미지를 빌드해 띄워 볼 때만 쓰는 파일이다 (GLB-311)
+# 운영 배포는 이 파일을 쓰지 않는다. .github/workflows/deploy.yml이 GHCR에 이미지를 올리고,
+# 운영 서버(~/17th-team1-client)에 있는 docker-compose-prod.yml의 frontend 서비스가 그 이미지를 받아 띄운다.
+# 운영 구성(서비스 이름·포트·네트워크·비밀값)은 서버의 docker-compose-prod.yml을 기준으로 본다.
+#
+# 사용: NEXT_PUBLIC_API_BASE_URL=<API 주소> docker compose up --build  →  http://localhost:3000
 version: "3.9"
 
 services:
