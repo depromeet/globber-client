@@ -9,7 +9,7 @@ type CityErrorFallbackProps = {
 
 export const CityErrorFallback = ({ onBack, onNavigateToCitySelection }: CityErrorFallbackProps) => {
   return (
-    <div className="max-w-md mx-auto min-h-dvh bg-black text-white">
+    <div className="max-w-lg mx-auto min-h-dvh bg-black text-white">
       <Header title="도시 선택 필요" variant="dark" leftIcon="back" onLeftClick={onBack} />
       <div className="flex flex-col items-center justify-center gap-6 px-6 py-16 text-center">
         <div className="flex flex-col gap-2">

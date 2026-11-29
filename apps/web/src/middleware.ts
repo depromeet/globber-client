@@ -11,6 +11,7 @@ const PUBLIC_PATHS: readonly string[] = [
   "/login/oauth/success",
   MAINTENANCE_PATH,
   "/error",
+  "/manifest.webmanifest", // 홈 화면에 추가할 때 로그인 전에도 받아야 한다 (GLB-284)
   "/terms", // 가입 전에도 약관·개인정보 처리방침을 볼 수 있어야 한다 (GLB-130)
   "/_next",
   "/api",

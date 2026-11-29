@@ -245,7 +245,7 @@ export const ImageMetadataComponent = ({
   const isBusy = isProcessing || isInitialLoading;
 
   return (
-    <div className="max-w-md mx-auto min-h-dvh bg-black text-white" aria-busy={isBusy}>
+    <div className="max-w-lg mx-auto min-h-dvh bg-black text-white" aria-busy={isBusy}>
       <LoadingOverlay show={isBusy} />
       <div inert={isBusy}>
         <Header

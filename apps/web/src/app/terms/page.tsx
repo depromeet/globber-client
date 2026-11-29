@@ -3,8 +3,8 @@ import { BackHeader } from "@/components/common/BackHeader";
 export default function TermsPage() {
   return (
     <main className="flex items-center justify-center min-h-dvh w-full bg-surface-secondary">
-      <div className="bg-surface-secondary relative w-full max-w-128 h-dvh flex flex-col">
-        <div className="max-w-128 mx-auto w-full">
+      <div className="bg-surface-secondary relative w-full max-w-lg h-dvh flex flex-col">
+        <div className="max-w-lg mx-auto w-full">
           <BackHeader title="약관 및 정책" />
         </div>
 

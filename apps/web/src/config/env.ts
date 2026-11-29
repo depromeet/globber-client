@@ -10,6 +10,10 @@ export const env = {
   GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
   GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
   MAINTENANCE_MODE: process.env.NEXT_PUBLIC_MAINTENANCE_MODE === "true",
+  /** 점검 화면의 '점검 내용'. 비우면 일반 문구를 쓴다 (GLB-350) */
+  MAINTENANCE_REASON: process.env.NEXT_PUBLIC_MAINTENANCE_REASON,
+  /** 점검 화면의 '재개 예정'. 비우면 일반 문구를 쓴다 (GLB-350) */
+  MAINTENANCE_RESUME_AT: process.env.NEXT_PUBLIC_MAINTENANCE_RESUME_AT,
   IS_PRODUCTION: process.env.NODE_ENV === "production",
   IS_LOCAL_DEV: process.env.NODE_ENV === "development",
 } as const;

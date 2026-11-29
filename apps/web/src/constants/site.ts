@@ -17,3 +17,6 @@ export const OG_IMAGE = {
   height: 630,
   type: "image/webp",
 } as const;
+
+/** 지구본 화면 배경과 같은 남색. 주소창·홈 화면 앱 스플래시 색에 쓴다 (GLB-284) */
+export const THEME_COLOR = "#001D39";
