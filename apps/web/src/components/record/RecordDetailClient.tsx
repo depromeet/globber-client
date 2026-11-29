@@ -10,13 +10,14 @@ import { sendGAEvent } from "@next/third-parties/google";
 
 import { DeleteConfirmModal } from "@/components/common/DeleteConfirmModal";
 import { toast } from "@/components/common/GlobalToast";
-import { HeadlessToastProvider } from "@/components/common/Toast";
 import { RecordCard } from "@/components/record/RecordCard";
 import { RecordDetailHeader } from "@/components/record/RecordDetailHeader";
 import { RecordScrollContainer } from "@/components/record/RecordScrollContainer";
 import { RecordScrollHint } from "@/components/record/RecordScrollHint";
 import { useDeleteDiaryMutation } from "@/hooks/mutation/useDiaryMutations";
 import { useRecordScroll } from "@/hooks/useRecordScroll";
+import { reportError } from "@/utils/sentry";
+import { getUserErrorMessage } from "@/utils/userErrorMessage";
 
 type RecordData = {
   id: string;
@@ -109,7 +110,7 @@ const RecordDetailClient = ({
     return (
       <div className="w-full h-dvh flex flex-col items-center justify-center gap-4 bg-surface-secondary px-4">
         <div className="text-text-primary text-center">
-          <p className="text-lg font-semibold mb-2">오류가 발생했습니다</p>
+          <p className="text-lg font-semibold mb-2">오류가 발생했어요</p>
           <p className="text-text-secondary text-sm">{serverError}</p>
         </div>
         <button
@@ -160,8 +161,8 @@ const RecordDetailClient = ({
       await deleteDiary({ diaryId: id });
       router.push("/");
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "기록 삭제 중 오류가 발생했습니다";
-      toast.error(errorMessage);
+      reportError(error, { tags: { feature: "record_delete" } });
+      toast.error(getUserErrorMessage(error, "기록 삭제 중 오류가 발생했어요."));
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
     }
@@ -217,7 +218,7 @@ const RecordDetailClient = ({
     );
 
   return (
-    <HeadlessToastProvider viewportClassName="fixed bottom-40 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-92.5 max-w-[calc(100%-32px)]">
+    <>
       <div className="w-full h-dvh bg-surface-secondary relative max-w-lg mx-auto">
         <div className="absolute top-0 left-0 right-0 z-10">
           <RecordDetailHeader
@@ -237,7 +238,7 @@ const RecordDetailClient = ({
         onConfirm={handleConfirmDelete}
         isProcessing={isDeleting}
       />
-    </HeadlessToastProvider>
+    </>
   );
 };
 

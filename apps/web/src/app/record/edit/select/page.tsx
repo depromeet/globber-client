@@ -44,7 +44,7 @@ export default async function EditSelectPage({ searchParams }: EditSelectPagePro
     try {
       // 서버에서는 401·408·5xx면 던지고, 그 밖의 실패(4xx·네트워크)는 null을 돌려준다. 성공 응답은 null이 아니다
       const memberTravels = await getMemberTravels(token);
-      if (!memberTravels) throw new Error("내 여행 목록을 불러오지 못했습니다.");
+      if (!memberTravels) throw new Error("내 여행 목록을 불러오지 못했어요.");
       for (const travel of memberTravels.data.travels) {
         for (const city of travel.cities) {
           if (removedIds.has(String(city.cityId))) continue;

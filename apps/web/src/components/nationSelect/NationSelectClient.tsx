@@ -52,11 +52,7 @@ export const NationSelectClient = ({
 
   const isSearchingMode = searchKeyword.trim().length > 0;
   const displayCities = isSearchingMode ? searchResults : initialCities;
-  const displayError = isSearchingMode
-    ? searchError
-    : isInitialCitiesError
-      ? "인기 여행지를 불러오지 못했습니다."
-      : null;
+  const displayError = isSearchingMode ? searchError : isInitialCitiesError ? "인기 여행지를 불러오지 못했어요." : null;
   const displayLoading = isSearchingMode ? isSearching : false;
 
   const selectedCityIds = new Set(selectedCityList.map(city => city.id));
@@ -184,7 +180,7 @@ export const NationSelectClient = ({
           selected_count: selectedCityList.length,
         });
 
-      toast.error("여행 기록 생성에 실패했습니다. 다시 시도해주세요.");
+      toast.error("여행 기록 생성에 실패했어요. 다시 시도해 주세요.");
     }
   };
 
@@ -283,7 +279,7 @@ export const NationSelectClient = ({
 
               {displayError && (
                 <div className="text-red-500 text-center py-4" role="alert" aria-live="polite">
-                  {isSearchingMode ? "검색 중 오류가 발생했습니다" : "도시를 불러오는 중 오류가 발생했습니다"}
+                  {isSearchingMode ? "검색 중 오류가 발생했어요" : "도시를 불러오는 중 오류가 발생했어요"}
                   <div className="mt-1 text-xs text-text-thirdly wrap-break-word">
                     {typeof displayError === "string" ? displayError : String(displayError)}
                   </div>

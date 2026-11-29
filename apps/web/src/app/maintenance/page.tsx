@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { MaintenancePageContent } from "@/components/common/MaintenancePageContent";
 
 export const metadata: Metadata = {
-  title: "서비스 점검 중 - Globber",
+  title: "서비스 점검 중",
   robots: { index: false, follow: false },
 };
 

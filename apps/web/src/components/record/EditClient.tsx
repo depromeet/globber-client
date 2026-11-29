@@ -61,6 +61,9 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
   const initialCityCount = useRef(cities.length);
   const hasSavedRef = useRef(false);
   const isChangedRef = useRef(false);
+  // 일부만 성공한 저장을 다시 시도할 때 이미 반영된 추가·삭제 요청을 다시 보내지 않도록 기억 (GLB-190)
+  const savedAddIdsRef = useRef(new Set<string>());
+  const savedDeleteIdsRef = useRef(new Set<string>());
   const { mutateAsync: createMemberTravels } = useCreateMemberTravelsMutation();
   const { mutateAsync: deleteMemberTravel } = useDeleteMemberTravelMutation();
 
@@ -226,7 +229,7 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
       }
 
       router.replace(newUrl);
-      toast.success("도시가 삭제되었습니다. 저장 시 변경사항이 반영됩니다");
+      toast.success("도시가 삭제됐어요. 저장 시 변경사항이 반영돼요.");
     } else {
       setConfirmId(cityId);
     }
@@ -292,7 +295,7 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
 
     router.replace(newUrl);
 
-    toast.success("도시가 삭제되었습니다. 저장 시 변경사항이 반영됩니다");
+    toast.success("도시가 삭제됐어요. 저장 시 변경사항이 반영돼요.");
   };
 
   const handleCancelDelete = () => setConfirmId(null);
@@ -319,12 +322,12 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
     const minLoadingDuration = 1300; // 최소 1.3초
 
     try {
-      // 추가된 도시들 (current에 있지만 base에 없거나 isNew인 것)
-      const addedCities = current.filter(c => !baseIds.has(c.id) || c.isNew);
+      // 추가된 도시들 (current에 있지만 base에 없거나 isNew인 것, 이전 저장에서 이미 추가된 도시는 제외)
+      const addedCities = current.filter(c => (!baseIds.has(c.id) || c.isNew) && !savedAddIdsRef.current.has(c.id));
 
       // 삭제된 도시들 (URL의 removed 파라미터는 화면 이동이 끝나야 반영되므로, 로컬 상태 기준으로 계산)
       const deletedCities = Array.from(deletedCitiesInfo.entries())
-        .filter(([id]) => !currentIds.has(id))
+        .filter(([id]) => !currentIds.has(id) && !savedDeleteIdsRef.current.has(id))
         .map(([, city]) => city);
 
       // 추가된 도시들을 City 타입으로 변환 (배열로 한번에 전송)
@@ -339,23 +342,34 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
       }));
 
       // 삭제된 도시들은 여행지 조회 응답의 cityId로 삭제 요청 (id도 String(cityId)로 만들어짐)
-      const deletePromises = deletedCities.map(city => {
-        const cityId = city.cityId ?? Number(city.id);
-        return deleteMemberTravel({ cityId, token });
-      });
+      const requests: { ids: string[]; savedIds: Set<string>; request: Promise<unknown> }[] = deletedCities.map(
+        city => {
+          const cityId = city.cityId ?? Number(city.id);
+          return {
+            ids: [city.id],
+            savedIds: savedDeleteIdsRef.current,
+            request: deleteMemberTravel({ cityId, token }),
+          };
+        }
+      );
 
       // 추가 요청 (배열로 한번에 전송)
-      let addPromise: Promise<CreateTravelRecordsResponse> | null = null;
       if (citiesToAdd.length > 0) {
-        addPromise = createMemberTravels({ cities: citiesToAdd });
+        const addRequest: Promise<CreateTravelRecordsResponse> = createMemberTravels({ cities: citiesToAdd });
+        requests.push({ ids: citiesToAdd.map(city => city.id), savedIds: savedAddIdsRef.current, request: addRequest });
       }
 
-      // 모든 API 호출 실행
-      const promises: Promise<unknown>[] = [...deletePromises];
-      if (addPromise) {
-        promises.push(addPromise);
-      }
-      await Promise.all(promises);
+      // 일부 요청이 실패해도 성공한 요청은 기억해 두고 다시 시도할 때 실패한 요청만 전송
+      const results = await Promise.allSettled(requests.map(({ request }) => request));
+      const failures: unknown[] = [];
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          requests[index].ids.forEach(id => requests[index].savedIds.add(id));
+        } else {
+          failures.push(result.reason);
+        }
+      });
+      if (failures.length > 0) throw failures[0];
       hasSavedRef.current = true;
 
       // 최소 1.3초 동안 로딩 표시 보장
@@ -421,10 +435,10 @@ export const EditClient = ({ cities, deletedCities = [] }: EditClientProps) => {
 
   return (
     <main className="flex items-center justify-center min-h-dvh w-full bg-surface-secondary">
-      <div className="bg-surface-secondary relative w-full max-w-128 h-dvh flex flex-col">
+      <div className="bg-surface-secondary relative w-full max-w-lg h-dvh flex flex-col">
         <LoadingOverlay show={isSaving} />
 
-        <div className="max-w-128 mx-auto w-full">
+        <div className="max-w-lg mx-auto w-full">
           <Header
             variant="navy"
             leftIcon="back"

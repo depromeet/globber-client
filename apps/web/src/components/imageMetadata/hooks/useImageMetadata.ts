@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 
 import { arrayMove } from "@dnd-kit/sortable";
 import type { ImageMetadata, ImageTag } from "@globber/shared/types/imageMetadata";
-import { toYearMonth } from "@globber/shared/utils/dateUtils";
+import { fromApiYearMonth, toYearMonth } from "@globber/shared/utils/dateUtils";
 import { sendGAEvent } from "@next/third-parties/google";
 
 import { toast } from "@/components/common/GlobalToast";
 import { env } from "@/config/env";
 import {
+  HEIC_SOURCE_MAX_SIZE_BYTES,
   IMAGE_UPLOAD_ERROR_MESSAGE,
+  OVERSIZED_HEIC_MESSAGE,
   OVERSIZED_IMAGE_MESSAGE,
   UNSUPPORTED_IMAGE_TYPE_MESSAGE,
   UPLOAD_IMAGE_MAX_SIZE_BYTES,
@@ -21,7 +23,9 @@ import { useUploadTravelPhotoMutation } from "@/hooks/mutation/useDiaryMutations
 import { getImageDimensions, processSingleFile } from "@/lib/processFile";
 import { getDiaryDetail } from "@/services/diaryService";
 import { isCoordinateFormat, reverseGeocode } from "@/utils/geocoding";
+import { resolveImageUrl } from "@/utils/imageUrl";
 import { reportError } from "@/utils/sentry";
+import { getUserErrorMessage } from "@/utils/userErrorMessage";
 
 import type { LocationSelection } from "../LocationSelectBottomSheet";
 
@@ -34,17 +38,6 @@ export type UploadMetadata = ImageMetadata & {
   originalImageUrl?: string;
   originalIndex?: number;
   originalPhotoId?: number; // 교체되었거나 크롭된 이미지용
-};
-
-const normalizeTakenMonth = (value: string | { year: number; monthValue: number } | null | undefined) => {
-  if (!value) return null;
-  if (typeof value === "string") {
-    const digitsOnly = value.replace(/\D/g, "");
-    return digitsOnly.length >= 6 ? digitsOnly.slice(0, 6) : null;
-  }
-  const { year, monthValue } = value;
-  if (!year || !monthValue) return null;
-  return `${year}${String(monthValue).padStart(2, "0")}`;
 };
 
 type UseImageMetadataProps = {
@@ -107,22 +100,19 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
 
         const mappedMetadata = await Promise.all(
           sortedPhotos.map(async (photo, index) => {
-            const takenMonth = normalizeTakenMonth(
-              typeof photo.takenMonth === "string"
-                ? photo.takenMonth
-                : photo.takenMonth
-                  ? { year: photo.takenMonth.year, monthValue: photo.takenMonth.monthValue }
-                  : null
-            );
+            const takenMonth = fromApiYearMonth(photo.takenMonth);
 
-            const hasLat = typeof photo.lat === "number" && Number.isFinite(photo.lat);
-            const hasLng = typeof photo.lng === "number" && Number.isFinite(photo.lng);
+            // 사진 좌표는 작성자 본인 조회에서만 내려오므로 null일 수 있다 (GLB-162)
+            const lat = typeof photo.lat === "number" && Number.isFinite(photo.lat) ? photo.lat : undefined;
+            const lng = typeof photo.lng === "number" && Number.isFinite(photo.lng) ? photo.lng : undefined;
+            const hasLat = lat !== undefined;
+            const hasLng = lng !== undefined;
 
             let placeName = photo.placeName && !isCoordinateFormat(photo.placeName) ? photo.placeName : null;
 
             if (!placeName && hasLat && hasLng) {
               try {
-                const geocodedName = await reverseGeocode(photo.lat, photo.lng);
+                const geocodedName = await reverseGeocode(lat, lng);
                 placeName = geocodedName;
               } catch {
                 // 지오코딩 실패로 일기 로딩이 막히지 않아야 함
@@ -132,8 +122,8 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
             const location =
               hasLat || hasLng || placeName
                 ? {
-                    latitude: hasLat ? photo.lat : undefined,
-                    longitude: hasLng ? photo.lng : undefined,
+                    latitude: lat,
+                    longitude: lng,
                     altitude: undefined,
                     address: placeName ?? undefined,
                     nearbyPlaces: placeName ? [placeName, placeName] : undefined,
@@ -147,7 +137,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
               fileName: photo.photoCode.split("/").pop() ?? `photo-${photo.photoId}`,
               fileSize: 0,
               fileType: "image/jpeg",
-              imagePreview: `${baseUrl}${photo.photoCode}`,
+              imagePreview: resolveImageUrl(photo.photoUrl, photo.photoCode) ?? `${baseUrl}${photo.photoCode}`,
               dimensions:
                 photo.width && photo.height
                   ? {
@@ -172,7 +162,8 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
         setMetadataList(mappedMetadata);
       } catch (error) {
         if (!isCancelled) {
-          toast.error(error instanceof Error ? error.message : "여행 기록 정보를 불러오지 못했습니다.");
+          reportError(error, { tags: { feature: "record_edit_load" } });
+          toast.error(getUserErrorMessage(error, "여행 기록 정보를 불러오지 못했어요."));
           router.replace("/record");
         }
       } finally {
@@ -209,11 +200,12 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
         }
         if (remainingSlots <= 0) return;
 
-        const tasks: Promise<{ metadata: ImageMetadata; uploadFile: File }>[] = [];
+        const filesToConvert: File[] = [];
         const filesToProcess = Math.min(files.length, remainingSlots);
 
         let hasUnsupportedFile = false;
         let hasOversizedFile = false;
+        let hasOversizedHeicFile = false;
 
         for (let i = 0; i < filesToProcess; i++) {
           const f = files[i];
@@ -229,18 +221,28 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
             hasOversizedFile = true;
             continue;
           }
+          // 아주 큰 HEIC 원본은 변환 중 메모리 부족으로 탭이 죽을 수 있어 변환 전에 거절함 (GLB-256)
+          if (isHeic && f.size > HEIC_SOURCE_MAX_SIZE_BYTES) {
+            hasOversizedHeicFile = true;
+            continue;
+          }
 
-          tasks.push(
-            processSingleFile(f).then(({ metadata, uploadFile }) => ({
-              metadata,
-              uploadFile,
-            }))
-          );
+          filesToConvert.push(f);
         }
 
         if (hasUnsupportedFile) toast.error(UNSUPPORTED_IMAGE_TYPE_MESSAGE);
+        if (hasOversizedHeicFile) toast.error(OVERSIZED_HEIC_MESSAGE);
 
-        const settled = await Promise.allSettled(tasks);
+        // HEIC 변환(heic2any)은 메모리를 많이 써서 여러 장을 동시에 돌리면 저사양 기기에서 탭이 죽을 수 있어 한 장씩 처리함 (GLB-256)
+        const settled: PromiseSettledResult<{ metadata: ImageMetadata; uploadFile: File }>[] = [];
+        for (const f of filesToConvert) {
+          try {
+            const { metadata, uploadFile } = await processSingleFile(f);
+            settled.push({ status: "fulfilled", value: { metadata, uploadFile } });
+          } catch (reason) {
+            settled.push({ status: "rejected", reason });
+          }
+        }
         const processed = settled
           .filter(
             (r): r is PromiseFulfilledResult<{ metadata: ImageMetadata; uploadFile: File }> => r.status === "fulfilled"
@@ -268,7 +270,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
           reportError(reason, { tags: { feature: "photo_upload", step: "process_file" } });
         });
         if (failures.length > 0 || processed.some(({ metadata }) => metadata.status !== "completed")) {
-          toast.error("업로드에 실패했습니다");
+          toast.error(IMAGE_UPLOAD_ERROR_MESSAGE);
         }
 
         if (results.length === 0) return;
@@ -417,7 +419,7 @@ export const useImageMetadata = ({ diaryId, isEditMode }: UseImageMetadataProps)
       );
     } catch (error) {
       reportError(error, { tags: { feature: "photo_upload", step: "crop_upload" } });
-      toast.error("자른 사진 업로드에 실패했습니다. 다시 시도해주세요.");
+      toast.error("자른 사진 업로드에 실패했어요. 다시 시도해 주세요.");
       throw error;
     } finally {
       uploadInProgressRef.current = false;

@@ -2,6 +2,7 @@ import { buildErrorPagePath, toErrorTypeFromStatus } from "@globber/shared/utils
 import { logger } from "@globber/shared/utils/logger";
 
 import { env } from "@/config/env";
+import { reissueAccessToken } from "@/lib/tokenReissue";
 
 const API_BASE_URL = env.API_BASE_URL;
 
@@ -21,7 +22,7 @@ export class ApiError extends Error {
  * 호출부가 성공 안내를 띄우지 않도록 실패로 끝내기 위한 것이라 오류 보고(Sentry)에서는 제외한다.
  */
 export class LoginRequiredError extends Error {
-  constructor(message = "로그인이 필요합니다.") {
+  constructor(message = "로그인이 필요해요.") {
     super(message);
     this.name = "LoginRequiredError";
   }
@@ -46,6 +47,8 @@ type RequestOptions = {
   skipGlobalErrorHandling?: boolean;
   /** 401은 그대로 로그인 만료 화면으로 보내고, 5xx만 오류 화면으로 보내지 않는다(화면이 직접 실패를 안내할 때) */
   skipServerErrorRedirect?: boolean;
+  /** 로그아웃·탈퇴처럼 인증을 끝내는 요청은 401이어도 토큰을 재발급하지 않음 (GLB-201) */
+  skipReissue?: boolean;
 };
 
 type RequestTimeout = {
@@ -93,6 +96,26 @@ const getAuthHeaders = (token?: string) => ({
   ...getDefaultHeaders(),
   ...(token && { Authorization: `Bearer ${token}` }),
 });
+
+/**
+ * 요청을 보내고 401이면 access token을 재발급해 새 토큰으로 한 번 다시 보냄 (GLB-201)
+ * 토큰 없이 보낸 요청과 서버에서 보낸 요청은 재발급하지 않고, 재발급에 실패하면 처음 받은 401 응답을 그대로 돌려줌
+ */
+const fetchWithReissue = async (
+  url: string,
+  init: RequestInit,
+  token?: string,
+  skipReissue?: boolean
+): Promise<Response> => {
+  const response = await fetch(url, { ...init, headers: token ? getAuthHeaders(token) : getDefaultHeaders() });
+  if (response.status !== 401 || !token || skipReissue || typeof window === "undefined") return response;
+
+  const newToken = await reissueAccessToken(token);
+  if (!newToken) return response;
+
+  logger.debug(`[API] 토큰 재발급 후 다시 요청:`, url);
+  return fetch(url, { ...init, headers: getAuthHeaders(newToken) });
+};
 
 /**
  * 응답 본문을 JSON으로 읽음
@@ -163,11 +186,12 @@ export const apiGet = async <T>(
     logger.debug(`[API] GET ${endpoint}`);
     logger.debug(`[API] URL:`, url);
 
-    const response = await fetch(url, {
-      method: "GET",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "GET", signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     logger.debug(`[API] Response status:`, response.status);
 
@@ -224,12 +248,12 @@ export const apiPost = async <T>(
     logger.debug(`[API] Request Body:`, requestBody);
     logger.debug(`[API] Headers:`, token ? getAuthHeaders(token) : getDefaultHeaders());
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      body: requestBody,
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "POST", body: requestBody, signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     logger.debug(`[API] Response status:`, response.status);
 
@@ -278,13 +302,12 @@ export const apiPostWithHeaders = async <T>(
     logger.debug(`[API] Request Body:`, requestBody);
     logger.debug(`[API] Headers:`, token ? getAuthHeaders(token) : getDefaultHeaders());
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      body: requestBody,
-      credentials: "include",
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "POST", body: requestBody, credentials: "include", signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     logger.debug(`[API] Response status:`, response.status);
 
@@ -328,12 +351,12 @@ export const apiPut = async <T>(
   try {
     const url = `${API_BASE_URL}${endpoint}`;
 
-    const response = await fetch(url, {
-      method: "PUT",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      body: data ? JSON.stringify(data) : undefined,
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "PUT", body: data ? JSON.stringify(data) : undefined, signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     if (!response.ok) {
       let errorMessage = `HTTP error! status: ${response.status}`;
@@ -376,12 +399,12 @@ export const apiPatch = async <T>(
     logger.debug(`[API] Request Body:`, requestBody);
     logger.debug(`[API] Headers:`, token ? getAuthHeaders(token) : getDefaultHeaders());
 
-    const response = await fetch(url, {
-      method: "PATCH",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      body: requestBody,
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "PATCH", body: requestBody, signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     logger.debug(`[API] Response status:`, response.status);
 
@@ -426,12 +449,12 @@ export const apiDelete = async <T>(
     logger.debug(`[API] Request Body:`, requestBody);
     logger.debug(`[API] Headers:`, token ? getAuthHeaders(token) : getDefaultHeaders());
 
-    const response = await fetch(url, {
-      method: "DELETE",
-      headers: token ? getAuthHeaders(token) : getDefaultHeaders(),
-      body: requestBody,
-      signal: timeout.signal,
-    });
+    const response = await fetchWithReissue(
+      url,
+      { method: "DELETE", body: requestBody, signal: timeout.signal },
+      token,
+      options?.skipReissue
+    );
 
     logger.debug(`[API] Response status:`, response.status);
 

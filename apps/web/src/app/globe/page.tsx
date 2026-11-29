@@ -175,7 +175,7 @@ const GlobeContent = () => {
     return (
       <div className="w-full h-dvh flex items-center justify-center">
         <div className="text-white text-xl text-center">
-          <div>🌍 여행 데이터가 없습니다</div>
+          <div>🌍 여행 데이터가 없어요</div>
           <div className="text-sm text-gray-400 mt-2">사진을 추가해 여행 기록을 만들어보세요</div>
         </div>
       </div>
@@ -218,7 +218,7 @@ const GlobeContent = () => {
         </div>
 
         {/* 하단 버튼들 - position absolute */}
-        <div className="absolute bottom-6.5 left-0 right-0 z-10 px-4">
+        <div className="absolute bottom-[calc(26px+var(--safe-area-bottom))] left-0 right-0 z-10 px-4">
           <GlobeFooter isZoomed={hasBackButton} isFirstGlobe={true} />
         </div>
 

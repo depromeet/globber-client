@@ -18,7 +18,11 @@ import { ANIMATION_DURATION, COLORS, GLOBE_CONFIG, VIEWPORT_DEFAULTS } from "@/c
 import { type ClusterData, useClustering } from "@/hooks/useClustering";
 import { useGlobeState } from "@/hooks/useGlobeState";
 import { calculateAnimationDuration, calculateAutoFitCamera } from "@/lib/globe/autoFit";
-import { createCityClickHandler, createClusterDOMClickHandler } from "@/lib/globe/eventHandlers";
+import {
+  createCityClickHandler,
+  createClusterDOMClickHandler,
+  createLabelButtonKeyHandler,
+} from "@/lib/globe/eventHandlers";
 import { createGlobeMaterial } from "@/lib/globe/globeMaterial";
 import { createLabelElementCache } from "@/lib/globe/labelElementCache";
 import {
@@ -87,6 +91,7 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
     const router = useRouter();
 
     const globeRef = useRef<GlobeInstance | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
     const isGlobeInitializedRef = useRef(false);
     const hasInteractedRef = useRef(false);
 
@@ -156,6 +161,29 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
     }, [visibleItems]);
 
     useEffect(() => () => labelCacheRef.current?.retain(new Set()), []);
+
+    // globe.gl은 언마운트 때 애니메이션만 멈추고 WebGL 렌더러는 그대로 둔다.
+    // 리스트·지구본 보기를 오가면 WebGL 컨텍스트가 쌓이므로 직접 해제한다 (GLB-207)
+    // 언마운트 시점에는 globeRef가 이미 비어 있을 수 있어, 렌더러를 미리 담아 둔다
+    const rendererRef = useRef<ReturnType<GlobeInstance["renderer"]> | null>(null);
+    useEffect(() => {
+      const renderer = globeRef.current?.renderer?.();
+      if (renderer) rendererRef.current = renderer;
+    });
+    useEffect(
+      () => () => {
+        const renderer = rendererRef.current ?? globeRef.current?.renderer?.();
+        rendererRef.current = null;
+        if (!renderer) return;
+        try {
+          renderer.dispose();
+          renderer.forceContextLoss();
+        } catch {
+          // 이미 해제된 렌더러면 무시
+        }
+      },
+      []
+    );
 
     // HTML 요소 렌더링
     const renderHtmlElement = useCallback(
@@ -271,6 +299,8 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
               uuid
             );
             el.addEventListener("click", clickHandler, { signal });
+            // 키보드로 포커스한 '+' 버튼도 Enter·Space로 누를 수 있게 한다 (GLB-346)
+            el.addEventListener("keydown", createLabelButtonKeyHandler(el), { signal });
           }
         } else if (clusterData.clusterType === "continent_cluster") {
           // 대륙 클러스터 표시 (텍스트로 +숫자)
@@ -472,9 +502,9 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
         })
         .catch(error => {
           if (!isActive) return;
-          const errorMessage = error instanceof Error ? error.message : String(error);
-
-          setGlobeError(`국가 데이터 로드 실패: ${errorMessage}`);
+          // 원인은 로그에만 남기고 화면에는 고정 문구를 보여 줌 (GLB-240)
+          logger.error("국가 데이터 로드 실패:", error);
+          setGlobeError("국가 데이터를 불러오지 못했어요.");
           setGlobeLoading(false);
           setCountriesData([]);
         });
@@ -565,24 +595,30 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
       const initialTimer = setTimeout(trySetupControls, ANIMATION_DURATION.SETUP_DELAY);
       timers.push(initialTimer);
 
-      const { preventZoom, preventKeyboardZoom, preventTouchZoom } = createZoomPreventListeners();
-
-      document.addEventListener("wheel", preventZoom, { passive: false });
-      document.addEventListener("keydown", preventKeyboardZoom);
-      document.addEventListener("touchstart", preventTouchZoom, {
-        passive: false,
-      });
-
       return () => {
-        document.removeEventListener("wheel", preventZoom);
-        document.removeEventListener("keydown", preventKeyboardZoom);
-        document.removeEventListener("touchstart", preventTouchZoom);
         // 모든 타이머 정리
         timers.forEach(timer => {
           clearTimeout(timer);
         });
       };
     }, [globeLoading, topCountryCities]);
+
+    // 지구본 위 휠·핀치가 페이지 확대로 새지 않게 지구본 영역에서만 막는다 (GLB-326)
+    // 지구본 밖과 키보드 확대(Ctrl +/-/0)는 접근성을 위해 브라우저 기본 동작을 둔다
+    useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      const { preventZoom, preventTouchZoom } = createZoomPreventListeners();
+
+      container.addEventListener("wheel", preventZoom, { passive: false });
+      container.addEventListener("touchstart", preventTouchZoom, { passive: false });
+
+      return () => {
+        container.removeEventListener("wheel", preventZoom);
+        container.removeEventListener("touchstart", preventTouchZoom);
+      };
+    }, [globeLoading, globeError]);
 
     if (globeLoading) {
       return <GlobeLoadingState />;
@@ -607,13 +643,14 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
           }}
         >
           <div>⚠️ 지구본 로딩 실패</div>
-          <div style={{ fontSize: "12px", opacity: 0.8 }}>인터넷 연결을 확인해주세요</div>
+          <div style={{ fontSize: "12px", opacity: 0.8 }}>인터넷 연결을 확인해 주세요</div>
         </div>
       );
     }
 
     return (
       <div
+        ref={containerRef}
         style={{
           width: "100%",
           height: "100%",

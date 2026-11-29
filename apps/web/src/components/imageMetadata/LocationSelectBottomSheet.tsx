@@ -72,6 +72,8 @@ export const LocationSelectBottomSheet = ({
 
   const wasOpenRef = useRef(false);
   const searchAttemptCountRef = useRef(0);
+  /** 장소 상세 요청 순번. 최신 요청의 응답만 반영한다 (GLB-257) */
+  const detailRequestIdRef = useRef(0);
 
   const isInputDisabled = useMemo(() => !isReady || isLoading || !!scriptError, [isReady, isLoading, scriptError]);
 
@@ -83,6 +85,8 @@ export const LocationSelectBottomSheet = ({
     setErrorMessage(null);
     setHasTyped(false);
     reportedSearchErrorsRef.current.clear();
+    detailRequestIdRef.current += 1;
+    setIsFetchingDetails(false);
   }, []);
 
   useEffect(() => {
@@ -126,6 +130,8 @@ export const LocationSelectBottomSheet = ({
     setHasTyped(true);
     setIsSearching(true);
 
+    // 검색어가 바뀌거나 바텀시트가 닫히면, 이미 나간 요청의 늦은 응답은 버린다 (GLB-257)
+    let isStale = false;
     const timeoutId = window.setTimeout(async () => {
       try {
         const result = await window.google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
@@ -133,10 +139,12 @@ export const LocationSelectBottomSheet = ({
           language: "ko",
           region: "KR",
         });
+        if (isStale) return;
         setIsSearching(false);
         setPredictions(result.suggestions.slice(0, 5));
         setErrorMessage(null);
       } catch (err: unknown) {
+        if (isStale) return;
         setIsSearching(false);
         setPredictions([]);
 
@@ -149,12 +157,19 @@ export const LocationSelectBottomSheet = ({
       }
     }, 300);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      isStale = true;
+      window.clearTimeout(timeoutId);
+    };
   }, [isOpen, isReady, searchQuery]);
 
   const handlePredictionSelect = async (suggestion: google.maps.places.AutocompleteSuggestion) => {
     const placeId = suggestion.placePrediction?.placeId;
     if (!placeId) return;
+
+    // 장소를 연달아 누르면 마지막으로 누른 장소의 응답만 반영한다 (GLB-257)
+    const requestId = ++detailRequestIdRef.current;
+    const isLatest = () => requestId === detailRequestIdRef.current;
 
     setActivePlaceId(placeId);
     setIsFetchingDetails(true);
@@ -169,6 +184,7 @@ export const LocationSelectBottomSheet = ({
       const lat = place.location?.lat();
       const lng = place.location?.lng();
 
+      if (!isLatest()) return;
       if (lat === undefined || lng === undefined) {
         throw new Error("Location not found");
       }
@@ -190,6 +206,7 @@ export const LocationSelectBottomSheet = ({
       setSelectedLocation(location);
       setActivePlaceId(location.placeId ?? null);
     } catch (err: unknown) {
+      if (!isLatest()) return;
       setActivePlaceId(null);
 
       const errorCode = getPlacesErrorCode(err);
@@ -200,11 +217,14 @@ export const LocationSelectBottomSheet = ({
         setErrorMessage(LOCATION_MESSAGES.DETAIL_FAILED);
       }
     } finally {
-      setIsFetchingDetails(false);
+      if (isLatest()) setIsFetchingDetails(false);
     }
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    // 검색어를 바꾸면 진행 중인 장소 상세 응답도 반영하지 않는다
+    detailRequestIdRef.current += 1;
+    setIsFetchingDetails(false);
     setSearchQuery(event.target.value);
     setSelectedLocation(null);
     setActivePlaceId(null);
@@ -329,7 +349,7 @@ export const LocationSelectBottomSheet = ({
               )}
 
               {!isSearching && hasTyped && predictions.length === 0 && !errorMessage && (
-                <div className="text-sm text-text-thirdly">검색 결과가 없습니다.</div>
+                <div className="text-sm text-text-thirdly">검색 결과가 없어요.</div>
               )}
 
               {errorMessage && (

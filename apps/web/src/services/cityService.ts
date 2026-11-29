@@ -41,7 +41,7 @@ export const searchCities = async (keyword: string): Promise<City[]> => {
 // 도시 추가 API
 export const addCity = async (request: AddCityRequest, token: string): Promise<AddCityResponse> => {
   try {
-    const data = await apiPost<AddCityResponse>("/api/v1/cities", request, token);
+    const data = await apiPost<AddCityResponse>("/api/v1/cities", request, token, { skipGlobalErrorHandling: true });
     return data;
   } catch (error) {
     logger.error("Failed to add city:", error);
@@ -52,7 +52,9 @@ export const addCity = async (request: AddCityRequest, token: string): Promise<A
 // 도시 삭제 API
 export const deleteCity = async (cityId: number, token: string): Promise<DeleteCityResponse> => {
   try {
-    const data = await apiDelete<DeleteCityResponse>(`/api/v1/cities/${cityId}`, undefined, token);
+    const data = await apiDelete<DeleteCityResponse>(`/api/v1/cities/${cityId}`, undefined, token, {
+      skipGlobalErrorHandling: true,
+    });
     return data;
   } catch (error) {
     logger.error("Failed to delete city:", error);

@@ -38,10 +38,10 @@ export const RecordClient = ({ initialData }: RecordClientProps) => {
     };
   }, []);
 
-  // 브라우저 뒤로가기 감지
+  // 브라우저 뒤로가기 감지: 이미 한 칸 뒤로 왔으므로 push로 항목을 더 쌓지 않고 지금 항목을 바꾼다 (GLB-272)
   useEffect(() => {
     const handlePopState = () => {
-      goToMyGlobe(router);
+      goToMyGlobe(router, { replace: true });
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -66,8 +66,8 @@ export const RecordClient = ({ initialData }: RecordClientProps) => {
 
   return (
     <main className="flex items-center justify-center min-h-dvh w-full bg-surface-secondary">
-      <div className="bg-surface-secondary relative w-full max-w-128 h-dvh flex flex-col">
-        <div className="max-w-128 mx-auto w-full shrink-0">
+      <div className="bg-surface-secondary relative w-full max-w-lg h-dvh flex flex-col">
+        <div className="max-w-lg mx-auto w-full shrink-0">
           <Header
             variant="navy"
             leftIcon="back"

@@ -14,7 +14,7 @@ type ScriptStatus = "idle" | "loading" | "ready" | "error";
 const SCRIPT_ID = "google-maps-script";
 // 기본값을 렌더마다 새 배열로 만들면 load가 매번 바뀌어, load에 의존하는 effect가 계속 다시 실행된다
 const DEFAULT_LIBRARIES = ["places"];
-const LOAD_ERROR_MESSAGE = "Google Maps 스크립트 로드에 실패했습니다. 창을 닫고 다시 열어 주세요.";
+const LOAD_ERROR_MESSAGE = "Google Maps 스크립트 로드에 실패했어요. 창을 닫고 다시 열어 주세요.";
 
 export const useGoogleMapsScript = ({
   apiKey = env.GOOGLE_MAPS_API_KEY,
@@ -121,7 +121,7 @@ export const useGoogleMapsScript = ({
         if (error) {
           reject(error);
         } else {
-          reject(new Error("Google Maps 스크립트 로드에 실패했습니다."));
+          reject(new Error("Google Maps 스크립트 로드에 실패했어요."));
         }
         return;
       }

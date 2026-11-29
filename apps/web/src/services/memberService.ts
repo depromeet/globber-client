@@ -42,7 +42,7 @@ export const getMemberTravels = async (token?: string): Promise<MemberTravelsRes
       authToken = clientToken || undefined;
     }
 
-    if (!authToken) throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    if (!authToken) throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     const data = await apiGet<MemberTravelsResponse>(`/api/v1/member-travels`, {}, authToken);
     return data;
   } catch (error) {
@@ -68,11 +68,13 @@ export const createMemberTravels = async (cities: City[]): Promise<CreateTravelR
     const { token } = getAuthInfo();
 
     if (!token) {
-      throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+      throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     }
 
     const travelRecords = convertCitiesToTravelRecords(cities);
-    const data = await apiPost<CreateTravelRecordsResponse>(`/api/v1/member-travels`, travelRecords, token);
+    const data = await apiPost<CreateTravelRecordsResponse>(`/api/v1/member-travels`, travelRecords, token, {
+      skipGlobalErrorHandling: true,
+    });
 
     return data;
   } catch (error) {
@@ -131,7 +133,7 @@ export const getTravelInsight = async (
     // useToken이 true인 경우에만 토큰 사용
     if (useToken) {
       const { token } = getAuthInfo();
-      if (!token) throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+      if (!token) throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
       authToken = token;
     }
 
@@ -161,10 +163,12 @@ export const deleteMemberTravel = async (cityId: number, token?: string): Promis
     }
 
     if (!authToken) {
-      throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+      throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     }
 
-    await apiDelete<void>(`/api/v1/member-travels/${cityId}`, undefined, authToken);
+    await apiDelete<void>(`/api/v1/member-travels/${cityId}`, undefined, authToken, {
+      skipGlobalErrorHandling: true,
+    });
   } catch (error) {
     logger.error("Failed to delete member travel:", error);
     throw error;
@@ -189,7 +193,7 @@ export const getRecordData = async (serverCookies?: ReadonlyRequestCookies): Pro
     }
 
     if (!token || !memberId) {
-      throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+      throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
     }
 
     const data = await apiGet<RecordResponse>(`/api/v1/member-travels/${memberId}/records`, {}, token);
