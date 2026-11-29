@@ -11,6 +11,7 @@ import ListIcon from "@/assets/icons/list.svg";
 import PlusIcon from "@/assets/icons/plus.svg";
 import { toast } from "@/components/common/GlobalToast";
 import { useAddBookmarkMutation, useRemoveBookmarkMutation } from "@/hooks/mutation/useBookmarkMutations";
+import { LoginRequiredError } from "@/lib/apiClient";
 import { cn } from "@/utils/cn";
 import { goToMyGlobe } from "@/utils/cookies";
 
@@ -19,6 +20,10 @@ import { ShareButton } from "./ShareButton";
 // 지구본 저장 결과는 진한 배경으로 3초 보여 준다 (GLB-352: 띄우는 방식만 전역 토스트로 모음)
 // 지구본 보기에서는 버튼 줄 위(하단 118px), 리스트 보기에서는 하단 72px로 이전 위치를 유지한다
 const SAVE_TOAST_DURATION = 3000;
+
+// 저장·저장 취소가 5xx·시간 초과로 실패해도 오류 화면으로 넘어가지 않고 토스트로 안내한다 (GLB-276). 401은 전역 처리 유지
+const BOOKMARK_TOGGLE_REQUEST_OPTIONS = { skipServerErrorRedirect: true };
+const BOOKMARK_FAILURE_MESSAGE = "저장 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 type GlobeFooterProps = {
   isZoomed: boolean;
@@ -58,6 +63,8 @@ export const GlobeFooter = ({
 
   const [descriptionIndex, setDescriptionIndex] = useState(() => Math.floor(Math.random() * DESCRIPTIONS.length));
   const [isBookmarked, setIsBookmarked] = useState(initialIsBookmarked);
+  // 저장·저장 취소 요청이 끝나기 전 클릭은 무시해 추가·해제 요청이 겹치지 않게 한다 (GLB-275)
+  const isBookmarkPendingRef = useRef(false);
   const [visualViewMode, setVisualViewMode] = useState<"globe" | "list">(viewMode);
 
   const handleToggleViewMode = useCallback(() => {
@@ -94,14 +101,16 @@ export const GlobeFooter = ({
     }, VIEW_MODE_TOGGLE_DELAY_MS);
   }, [onViewModeChange, visualViewMode, isMyGlobe]);
 
-  const { mutateAsync: addBookmark } = useAddBookmarkMutation(() =>
-    sendGAEvent("event", "auth_login_gate_view", {
-      flow: "home",
-      screen: viewMode === "globe" ? "globe_other" : "list_other",
-      source_event: "home_globe_bookmark_click",
-    })
+  const { mutateAsync: addBookmark } = useAddBookmarkMutation(
+    () =>
+      sendGAEvent("event", "auth_login_gate_view", {
+        flow: "home",
+        screen: viewMode === "globe" ? "globe_other" : "list_other",
+        source_event: "home_globe_bookmark_click",
+      }),
+    BOOKMARK_TOGGLE_REQUEST_OPTIONS
   );
-  const { mutateAsync: removeBookmark } = useRemoveBookmarkMutation();
+  const { mutateAsync: removeBookmark } = useRemoveBookmarkMutation(BOOKMARK_TOGGLE_REQUEST_OPTIONS);
 
   const renderViewToggle = () => {
     const isListMode = visualViewMode === "list";
@@ -166,7 +175,8 @@ export const GlobeFooter = ({
   }, []);
 
   const handleBookmarkClick = async () => {
-    if (!memberId) return;
+    if (!memberId || isBookmarkPendingRef.current) return;
+    isBookmarkPendingRef.current = true;
 
     sendGAEvent("event", "home_bookmark_click", {
       flow: "home",
@@ -203,10 +213,14 @@ export const GlobeFooter = ({
         });
         toast.success("저장되었습니다.", saveToastOptions);
       }
-    } catch {
+    } catch (error) {
       setIsBookmarked(previousState);
       // 실패 시 부모 상태도 롤백
       onBookmarkChange?.(previousState);
+      // 로그인 화면으로 보내는 경우는 안내 없이 이동만 한다
+      if (!(error instanceof LoginRequiredError)) toast.error(BOOKMARK_FAILURE_MESSAGE, saveToastOptions);
+    } finally {
+      isBookmarkPendingRef.current = false;
     }
   };
 
