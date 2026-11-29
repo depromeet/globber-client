@@ -49,7 +49,7 @@ const ErrorState = ({ error, onRetry }: { error: string; onRetry: () => void }) 
 
         {/* 에러 메시지 */}
         <div className="flex flex-col items-center gap-2 text-center">
-          <h2 className="text-xl font-bold text-white tracking-[-0.4px]">오류가 발생했습니다</h2>
+          <h2 className="text-xl font-bold text-white tracking-[-0.4px]">오류가 발생했어요</h2>
           <p className="text-base font-medium text-text-secondary tracking-[-0.32px]">{error}</p>
         </div>
 
@@ -229,7 +229,7 @@ export const SavedGlobeClient = ({ initialBookmarks, initialError = null }: Save
         return;
       }
 
-      setError(getUserErrorMessage(error, "저장된 지구본을 불러오는 데 실패했습니다"));
+      setError(getUserErrorMessage(error, "저장된 지구본을 불러오는 데 실패했어요."));
     } finally {
       setIsLoading(false);
     }
@@ -256,7 +256,7 @@ export const SavedGlobeClient = ({ initialBookmarks, initialError = null }: Save
       } catch {
         // Keep the list on screen; roll back only the failed item and notify via toast
         setItemBookmarked(previousBookmarked);
-        toast.error("저장 상태를 변경하지 못했어요. 잠시 후 다시 시도해주세요.");
+        toast.error("저장 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.");
       } finally {
         setIsLoading(false);
       }

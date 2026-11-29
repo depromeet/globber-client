@@ -18,7 +18,7 @@ export default async function SavedGlobePage() {
 
     const errorMessage = getUserErrorMessage(
       error,
-      "저장된 지구본을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요."
+      "저장된 지구본을 불러오는 데 실패했어요. 잠시 후 다시 시도해 주세요."
     );
 
     return <SavedGlobeClient initialBookmarks={[]} initialError={errorMessage} />;

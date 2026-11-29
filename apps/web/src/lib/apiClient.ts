@@ -22,7 +22,7 @@ export class ApiError extends Error {
  * 호출부가 성공 안내를 띄우지 않도록 실패로 끝내기 위한 것이라 오류 보고(Sentry)에서는 제외한다.
  */
 export class LoginRequiredError extends Error {
-  constructor(message = "로그인이 필요합니다.") {
+  constructor(message = "로그인이 필요해요.") {
     super(message);
     this.name = "LoginRequiredError";
   }

@@ -71,7 +71,7 @@ export const ImageCropModal = ({ image, onClose, onSave, photoIndex = 0 }: Image
         setImageBlobUrl(blobUrl);
       } catch {
         if (!cancelled) {
-          toast.error("사진을 불러오는 데 실패했습니다.");
+          toast.error("사진을 불러오는 데 실패했어요.");
           onClose();
         }
       }
@@ -161,7 +161,7 @@ export const ImageCropModal = ({ image, onClose, onSave, photoIndex = 0 }: Image
       // 실패하면 다시 시도할 수 있도록 잠금을 풂
       isCroppingRef.current = false;
       setIsCropping(false);
-      toast.error("사진 자르기에 실패했습니다. 다시 시도해주세요.");
+      toast.error("사진 자르기에 실패했어요. 다시 시도해 주세요.");
       throw error;
     }
   };

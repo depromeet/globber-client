@@ -110,7 +110,7 @@ const RecordDetailClient = ({
     return (
       <div className="w-full h-dvh flex flex-col items-center justify-center gap-4 bg-surface-secondary px-4">
         <div className="text-text-primary text-center">
-          <p className="text-lg font-semibold mb-2">오류가 발생했습니다</p>
+          <p className="text-lg font-semibold mb-2">오류가 발생했어요</p>
           <p className="text-text-secondary text-sm">{serverError}</p>
         </div>
         <button
@@ -162,7 +162,7 @@ const RecordDetailClient = ({
       router.push("/");
     } catch (error) {
       reportError(error, { tags: { feature: "record_delete" } });
-      toast.error(getUserErrorMessage(error, "기록 삭제 중 오류가 발생했습니다"));
+      toast.error(getUserErrorMessage(error, "기록 삭제 중 오류가 발생했어요."));
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
     }

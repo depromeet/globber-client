@@ -56,7 +56,7 @@ export const useCitySearch = ({ debounceDelay = 500 }: UseCitySearchOptions = {}
       }
     } catch (error) {
       if (requestId === latestRequestIdRef.current) {
-        setSearchError(getUserErrorMessage(error, "검색 중 오류가 발생했습니다"));
+        setSearchError(getUserErrorMessage(error, "검색 중 오류가 발생했어요."));
         setSearchResults([]);
         setHasSearched(true);
       }

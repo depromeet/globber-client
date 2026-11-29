@@ -329,7 +329,7 @@ export const LocationSelectBottomSheet = ({
               )}
 
               {!isSearching && hasTyped && predictions.length === 0 && !errorMessage && (
-                <div className="text-sm text-text-thirdly">검색 결과가 없습니다.</div>
+                <div className="text-sm text-text-thirdly">검색 결과가 없어요.</div>
               )}
 
               {errorMessage && (

@@ -4,7 +4,7 @@ import { ApiError, LoginRequiredError } from "@/lib/apiClient";
  * 서비스 레이어가 토큰이 없을 때 던지는 안내 문구
  * 사용자에게 그대로 보여도 되는 고정 문구임
  */
-export const AUTH_MISSING_MESSAGE = "인증 정보가 없습니다. 다시 로그인해주세요.";
+export const AUTH_MISSING_MESSAGE = "인증 정보가 없어요. 다시 로그인해 주세요.";
 
 /**
  * 다시 로그인해야 하는 오류인지 확인함

@@ -475,7 +475,7 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
           if (!isActive) return;
           // 원인은 로그에만 남기고 화면에는 고정 문구를 보여 줌 (GLB-240)
           logger.error("국가 데이터 로드 실패:", error);
-          setGlobeError("국가 데이터를 불러오지 못했습니다.");
+          setGlobeError("국가 데이터를 불러오지 못했어요.");
           setGlobeLoading(false);
           setCountriesData([]);
         });
@@ -614,7 +614,7 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
           }}
         >
           <div>⚠️ 지구본 로딩 실패</div>
-          <div style={{ fontSize: "12px", opacity: 0.8 }}>인터넷 연결을 확인해주세요</div>
+          <div style={{ fontSize: "12px", opacity: 0.8 }}>인터넷 연결을 확인해 주세요</div>
         </div>
       );
     }
