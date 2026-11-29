@@ -83,6 +83,7 @@ describe("사진 편집 훅 회귀", () => {
   afterEach(async () => {
     if (renderer) await act(async () => renderer.unmount());
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("4장을 선택하면 3장만 추가하고 초과 안내를 표시한다", async () => {
@@ -105,6 +106,7 @@ describe("사진 편집 훅 회귀", () => {
   });
 
   it("여러 장 중 한 장의 업로드가 실패하면 나머지만 추가하고 실패한 장 수를 안내한다", async () => {
+    vi.spyOn(URL, "createObjectURL").mockImplementation(file => `blob:test/${(file as File).name}`);
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     deps.upload
       .mockResolvedValueOnce("new/0.jpg")
@@ -115,6 +117,7 @@ describe("사진 편집 훅 회귀", () => {
     expect(hook.metadataList.map(item => item.photoCode)).toEqual(["new/0.jpg", "new/2.jpg"]);
     expect(deps.toastError).toHaveBeenCalledWith("사진 1장을 올리지 못했어요. 나머지 사진만 추가했어요.");
     expect(revoke).toHaveBeenCalledTimes(1);
+    expect(revoke).toHaveBeenCalledWith("blob:test/1.jpg");
     expect(hook.isProcessing).toBe(false);
   });
 
