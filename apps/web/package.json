@@ -42,7 +42,7 @@
     "http-status-codes": "^2.3.0",
     "lucide-react": "^0.544.0",
     "motion": "^12.23.12",
-    "next": "15.5.16",
+    "next": "15.5.29",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-easy-crop": "^5.5.3",
@@ -53,7 +53,7 @@
     "tailwind-merge": "^3.3.1",
     "three": "^0.180.0",
     "world-countries": "^5.1.0",
-    "zod": "^4.1.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -72,7 +72,7 @@
     "@typescript-eslint/eslint-plugin": "^8.52.0",
     "@typescript-eslint/parser": "^8.52.0",
     "eslint": "^9",
-    "eslint-config-next": "15",
+    "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
     "eslint-plugin-react": "^7.37.5",

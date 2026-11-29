@@ -14,7 +14,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: "/private/",
+      // 색인할 필요가 없는 API·Sentry 터널·웹훅·오류·점검 화면은 막는다 (GLB-283)
+      disallow: ["/api/", "/monitoring", "/webhooks/", "/error", "/maintenance"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

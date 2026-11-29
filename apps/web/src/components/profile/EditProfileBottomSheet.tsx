@@ -8,6 +8,7 @@ import {
   containsEmoji,
   createEditProfileSchema,
   EditProfileFormData,
+  normalizeNickname,
   PROFILE_VALIDATION,
   removeEmoji,
   validateImageFile,
@@ -64,7 +65,7 @@ export const EditProfileBottomSheet = ({
     setValue,
     watch,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors },
   } = useForm<EditProfileFormData>({
     resolver: standardSchemaResolver(profileSchema),
     defaultValues: {
@@ -90,7 +91,12 @@ export const EditProfileBottomSheet = ({
 
   const nickname = watch("nickname");
   const imageFile = watch("imageFile");
-  const hasChanges = isDirty || imageFile !== undefined;
+  // 앞뒤 공백은 저장 시 지우므로 지운 값이 기존 닉네임과 같으면 변경 없음으로 봄 (GLB-210)
+  const trimmedNickname = normalizeNickname(nickname ?? "");
+  const isNicknameChanged = trimmedNickname !== normalizeNickname(initialName);
+  const hasChanges = isNicknameChanged || imageFile !== undefined;
+  // 버튼 비활성 여부와 글자색이 어긋나지 않도록 한 조건으로 씀
+  const canSave = !isLoading && hasChanges && trimmedNickname.length > 0;
 
   // 표시할 이미지를 렌더링 시 직접 계산
   const normalizedInitialImage = initialImage?.trim();
@@ -128,7 +134,7 @@ export const EditProfileBottomSheet = ({
           file = new File([blob], fileName, { type: "image/jpeg" });
         } catch (error) {
           logger.error("HEIC 변환 실패:", error);
-          toast.error("HEIC 사진을 변환하는 데 실패했습니다. 다른 사진을 선택해주세요.");
+          toast.error("HEIC 사진을 변환하는 데 실패했어요. 다른 사진을 선택해 주세요.");
           e.target.value = "";
           return;
         }
@@ -150,7 +156,7 @@ export const EditProfileBottomSheet = ({
       const reader = new FileReader();
 
       reader.onerror = () => {
-        toast.error("사진을 불러오는 데 실패했습니다.");
+        toast.error("사진을 불러오는 데 실패했어요.");
         setValue("imageFile", undefined, { shouldDirty: true, shouldValidate: true });
         setSelectedImagePreview(null);
         input.value = "";
@@ -174,7 +180,7 @@ export const EditProfileBottomSheet = ({
       });
       try {
         setIsLoading(true);
-        await onSave(data.nickname, data.imageFile);
+        await onSave(normalizeNickname(data.nickname), data.imageFile);
         onOpenChange(false);
       } catch (error) {
         logger.error("프로필 저장 실패:", error);
@@ -183,11 +189,11 @@ export const EditProfileBottomSheet = ({
           // 이미지는 이미 저장됐으므로 다시 저장할 때 닉네임만 보내도록 선택한 이미지를 비운다
           setValue("imageFile", undefined, { shouldDirty: true, shouldValidate: true });
           setSelectedImagePreview(null);
-          toast.error("프로필 사진은 저장되었지만 닉네임 저장에 실패했습니다. 닉네임을 다시 저장해주세요.");
+          toast.error("프로필 사진은 저장됐지만 닉네임 저장에 실패했어요. 닉네임을 다시 저장해 주세요.");
           return;
         }
 
-        toast.error("프로필 저장에 실패했습니다. 다시 시도해주세요.");
+        toast.error("프로필 저장에 실패했어요. 다시 시도해 주세요.");
       } finally {
         setIsLoading(false);
       }
@@ -220,11 +226,11 @@ export const EditProfileBottomSheet = ({
 
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={isLoading || !hasChanges || !nickname || nickname.length === 0}
+            disabled={!canSave}
             className={cn(
               "absolute right-4 top-1/2 -translate-y-1/2",
               "bg-transparent text-base font-bold px-2 py-1.5",
-              isLoading || !hasChanges || !nickname || nickname.length === 0 ? "text-text-thirdly" : "text-blue-theme"
+              canSave ? "text-blue-theme" : "text-text-thirdly"
             )}
             variant="primary"
           >

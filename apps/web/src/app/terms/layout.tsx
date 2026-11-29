@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "약관 및 정책 - Globber",
+  title: "약관 및 정책",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

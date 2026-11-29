@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AUTH_COOKIE } from "@/constants/authCookies";
 
-import { clearAuthCookies } from "./cookies";
+import { clearAuthCookies, goToMyGlobe } from "./cookies";
 
 let writes: string[];
 
@@ -53,4 +53,17 @@ it.each(["localhost", "127.0.0.1"])("%s에서는 domain 없이 만료시킨다",
 it("서버(document 없음)에서는 아무것도 하지 않는다", () => {
   vi.unstubAllGlobals();
   expect(() => clearAuthCookies()).not.toThrow();
+});
+
+it.each([
+  [undefined, "push"],
+  [{ replace: true }, "replace"],
+] as const)("goToMyGlobe는 옵션 %o일 때 router.%s로 내 지구본에 간다 (GLB-272)", (options, method) => {
+  vi.stubGlobal("document", { cookie: `${AUTH_COOKIE.UUID}=abc` });
+  const router = { push: vi.fn(), replace: vi.fn() };
+
+  goToMyGlobe(router, options);
+
+  expect(router[method]).toHaveBeenCalledExactlyOnceWith("/globe/abc");
+  expect(router[method === "push" ? "replace" : "push"]).not.toHaveBeenCalled();
 });
