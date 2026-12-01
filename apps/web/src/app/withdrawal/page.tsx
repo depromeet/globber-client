@@ -20,9 +20,9 @@ export default function WithdrawalPage() {
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-4">탈퇴 시 다음과 같은 사항이 처리됩니다.</p>
               <ul className="text-sm text-text-secondary leading-relaxed mt-3 list-disc list-inside space-y-2">
-                <li>카카오 계정 연동이 해제됩니다.</li>
-                <li>글로버 내 저장된 모든 여행 기록, 사진, 이모지가 즉시 삭제됩니다.</li>
-                <li>프로필 정보 및 사용자 데이터가 즉시 삭제됩니다.</li>
+                <li>글로버에 저장된 모든 여행 기록, 사진, 리액션, 북마크가 즉시 삭제됩니다.</li>
+                <li>프로필 사진은 삭제되고, 닉네임과 계정 정보는 알아볼 수 없게 처리됩니다.</li>
+                <li>서버 백업에 남아 있는 데이터는 최대 14일 뒤 자동으로 삭제됩니다.</li>
               </ul>
             </section>
 
@@ -31,7 +31,7 @@ export default function WithdrawalPage() {
               <h2 className="text-lg font-bold text-text-primary mb-4">유의사항</h2>
               <ul className="text-sm text-text-secondary leading-relaxed space-y-3 list-disc list-inside">
                 <li>탈퇴 후 같은 카카오 계정으로 재가입할 수 있어요.</li>
-                <li>탈퇴 전에 작성한 모든 여행 기록, 사진, 친구 관계 등이 완전히 삭제됩니다. 복구는 불가능합니다.</li>
+                <li>탈퇴 전에 남긴 여행 기록, 사진, 리액션, 북마크는 모두 삭제되며 복구할 수 없어요.</li>
               </ul>
             </section>
           </div>

@@ -27,14 +27,16 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-bold text-text-primary mb-2">회원가입 및 로그인</h2>
               <p className="text-sm text-text-secondary leading-relaxed">
-                글로버(Globber)는 카카오톡 계정 연동 로그인을 통해 회원가입 및 로그인이 이루어집니다.
+                글로버(Globber)는 카카오 계정으로 회원가입과 로그인을 합니다.
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                사용자가 카카오 계정으로 로그인할 경우, 카카오로부터 이메일 주소와 닉네임(프로필 이름) 정보를
-                제공받으며, 해당 정보는 계정 식별 및 서비스 이용 편의 제공을 위한 최소한의 정보입니다.
+                로그인할 때 카카오로부터 회원번호와 닉네임(프로필 이름)을 제공받습니다. 회원번호는 계정을 구분하는
+                식별자로, 닉네임은 서비스에 표시할 이름으로 저장합니다. 닉네임이 없으면 &apos;글로버&apos;로 저장하고,
+                서비스에서 닉네임을 바꾸면 바뀐 값으로 저장합니다.
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                광고·홍보 등의 목적으로는 사용되지 않습니다.
+                카카오 계정의 프로필 사진은 저장하지 않으며, 이메일 주소는 계정 식별이나 연락에 사용하지 않습니다.
+                제공받은 정보는 광고·홍보 목적으로 사용하지 않습니다.
               </p>
             </section>
 
@@ -42,11 +44,24 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-bold text-text-primary mb-2">정보 수집 및 이용 목적</h2>
               <p className="text-sm text-text-secondary leading-relaxed">
-                글로버(Globber)는 서비스 이용을 위한 최소한의 개인정보만 수집합니다.
+                글로버(Globber)는 서비스 이용에 필요한 최소한의 정보만 수집합니다.
               </p>
+              <ul className="text-sm text-text-secondary leading-relaxed mt-3 list-disc list-inside space-y-2">
+                <li>카카오 회원번호: 계정 식별과 로그인</li>
+                <li>닉네임: 지구본과 기록 화면에 이름 표시</li>
+                <li>직접 올린 프로필 사진과 여행 기록(사진·글·날짜·장소): 서비스 제공</li>
+                <li>
+                  서비스 이용 기록(방문한 화면의 주소, 누른 버튼, 글 길이·검색 횟수 같은 사용 통계, 기기·브라우저 종류,
+                  대략적인 지역): Google Analytics로 수집해 서비스 개선에 활용
+                </li>
+                <li>
+                  오류·성능 정보(오류 내용, 일부 요청의 주소와 응답 시간, 기기·브라우저 정보, IP 주소, 오류 직전의 화면
+                  기록): Sentry로 수집해 오류 해결과 성능 개선에 활용. 화면 기록에서 입력한 글자와 사진은 가려집니다.
+                </li>
+              </ul>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                로그인 시 카카오로부터 전달받은 이메일과 닉네임을 이용하여 계정을 인증하며, 제3자에게 해당 정보를
-                제공하지 않습니다.
+                수집한 정보는 판매하거나 광고 목적으로 제3자에게 제공하지 않습니다. 다만 서비스 운영을 위해 사진은
+                AWS에, 서비스 이용 기록은 Google에, 오류·성능 정보는 Sentry에 저장합니다.
               </p>
             </section>
 
@@ -54,18 +69,16 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-bold text-text-primary mb-2">데이터 보관 및 삭제</h2>
               <p className="text-sm text-text-secondary leading-relaxed">
-                글로버(Globber)는 카카오 계정 연동을 통해 가입한 사용자의 이메일과 닉네임을 자체 서버에 저장하지
-                않습니다.
+                회원 정보(카카오 회원번호로 만든 식별자, 닉네임)는 글로버 서버에 보관하고, 사용자가 올린 사진은
+                저장소(AWS S3)에 보관합니다.
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                로그인 과정에서 필요한 인증 정보는 카카오 API를 통해 일시적으로만 참조됩니다.
+                회원 탈퇴 시 계정 식별자와 닉네임은 알아볼 수 없는 값으로 바꾸고, 여행 기록(사진·글·날짜·장소), 리액션,
+                북마크, 프로필 사진 등 사용자가 만든 데이터는 즉시 삭제합니다.
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                회원 탈퇴 시 카카오 계정 연동이 해제되며, 글로버 내 여행 기록, 리액션, 프로필 이미지 등 사용자 생성
-                데이터는 즉시 삭제됩니다.
-              </p>
-              <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                삭제된 데이터는 복구가 불가능하며, 백업 데이터에 포함된 경우 최대 30일 이내 자동 완전 삭제됩니다.
+                삭제한 데이터는 복구할 수 없습니다. 서버 백업에 남아 있는 데이터는 최대 14일 동안 보관한 뒤 자동으로
+                삭제됩니다.
               </p>
             </section>
 
@@ -95,8 +108,8 @@ export default function TermsPage() {
                 않습니다.
               </p>
               <p className="text-sm text-text-secondary leading-relaxed mt-3">
-                사용자의 명시적 요청(회원 탈퇴 등)에 따라 데이터를 즉시 삭제하며, 백업 데이터는 30일 이내 완전
-                삭제됩니다.
+                회원 탈퇴 등 사용자의 요청이 있으면 &apos;데이터 보관 및 삭제&apos;에 적은 방법과 기간에 따라 데이터를
+                삭제합니다.
               </p>
             </section>
 
