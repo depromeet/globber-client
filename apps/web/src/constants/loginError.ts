@@ -2,8 +2,8 @@
 export const LOGIN_ERROR_PARAM = "error";
 
 export const LOGIN_ERROR_MESSAGES = {
-  // 카카오 동의 취소 등 OAuth 로그인이 실패했을 때
-  oauth_failed: "로그인하지 못했어요. 다시 시도해 주세요.",
+  // 카카오 동의 취소 등 OAuth 로그인이 끝나지 않았을 때. 사용자가 직접 취소한 경우도 있어 실패를 강조하지 않는다 (디자인 검수)
+  oauth_failed: "로그인이 완료되지 않았어요. 다시 시도해 주세요.",
 } as const;
 
 export type LoginErrorCode = keyof typeof LOGIN_ERROR_MESSAGES;
