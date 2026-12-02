@@ -163,6 +163,32 @@ export const haversineDistance = (lat1: number, lng1: number, lat2: number, lng2
   return EARTH_RADIUS_KM * c;
 };
 
+type PointOfView = {
+  lat: number;
+  lng: number;
+  altitude: number;
+};
+
+/**
+ * 지구본 표면의 한 지점이 카메라 쪽(앞면)에 있는지 판단함.
+ * three-globe는 카메라에서 지구본 가장자리까지의 접선 거리보다 먼 표면 지점의 HTML 라벨을 숨김.
+ * 반지름 1, 카메라 거리 1 + altitude로 두면 이 조건은 cos(카메라 시점과 지점 사이 중심각) > 1 / (1 + altitude)로 정리됨.
+ * @param lat - 지점의 위도
+ * @param lng - 지점의 경도
+ * @param pointOfView - globe.pointOfView()가 돌려준 카메라 시점(altitude는 지구본 반지름 단위)
+ * @returns 카메라에서 보이는 앞면이면 true
+ */
+export const isFacingCamera = (lat: number, lng: number, { lat: povLat, lng: povLng, altitude }: PointOfView) => {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const lat1 = toRad(lat);
+  const lat2 = toRad(povLat);
+
+  const cosCentralAngle =
+    Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(toRad(lng - povLng));
+
+  return cosCentralAngle > 1 / (1 + altitude);
+};
+
 /**
  * 회전 감지를 위한 거리 계산
  * @param lat1 - 이전 위도

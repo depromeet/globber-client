@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 
 import type { TravelPattern } from "@globber/shared/types/travelPatterns";
-import { buildErrorPagePath, toErrorTypeFromStatus } from "@globber/shared/utils/errorType";
+import { buildErrorPagePath } from "@globber/shared/utils/errorType";
 import { mapGlobeDataToTravelPatterns } from "@globber/shared/utils/globeDataMapper";
 import { logger } from "@globber/shared/utils/logger";
 import { sendGAEvent } from "@next/third-parties/google";
@@ -18,12 +18,13 @@ import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { GlobeHeader } from "@/components/globe/GlobeHeader";
 import ListView from "@/components/listView/ListView";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
-import { ApiError } from "@/lib/apiClient";
 import { getBookmarks } from "@/services/bookmarkService";
 import { getDiariesList } from "@/services/diaryService";
 import { getGlobeData, getTravelInsight } from "@/services/memberService";
 import { getAuthInfo } from "@/utils/cookies";
 import { getDiaryThumbnails } from "@/utils/diaryThumbnailMapper";
+
+import { getSharedGlobeErrorPath } from "./sharedGlobeErrorPath";
 
 const Globe = dynamic(() => import("@/components/globe/Globe"), {
   ssr: false,
@@ -86,7 +87,8 @@ const GlobePage = () => {
         // 서로 기다릴 필요가 없는 지구본 데이터와 여행 기록 목록은 함께 요청한다 (GLB-203)
         // URL의 uuid로 지구본 데이터 요청 (토큰 없이)
         const [globeResponse, diaryData] = await Promise.all([
-          getGlobeData(urlUuid, undefined, false),
+          // 실패를 빈 지구본으로 보이지 않도록 오류를 그대로 받아 이 화면이 오류 화면으로 보냄 (GLB-204)
+          getGlobeData(urlUuid, undefined, false, { skipGlobalErrorHandling: true, throwOnError: true }),
           getDiariesList(urlUuid),
         ]);
         const globeMemberId = globeResponse?.data?.memberId;
@@ -140,21 +142,12 @@ const GlobePage = () => {
           }
         }
         setTravelInsight(insightResponse || "");
+        setIsDataLoaded(true);
       } catch (err) {
         logger.error("Globe data load failed:", err);
 
-        if (err instanceof ApiError) {
-          const errorType = toErrorTypeFromStatus(err.status);
-
-          if (errorType === "401" || errorType === "500") {
-            // 500은 오류 화면의 "다시 시도"가 이 지구본을 다시 열 수 있도록 현재 주소를 함께 넘긴다 (GLB-135)
-            const from = errorType === "500" ? `${window.location.pathname}${window.location.search}` : null;
-            router.replace(buildErrorPagePath(errorType, from));
-            return;
-          }
-        }
-      } finally {
-        setIsDataLoaded(true);
+        // 실패 시 빈 지구본 화면을 거치지 않도록 로딩 화면을 유지한 채 오류 화면으로 이동함 (GLB-204)
+        router.replace(getSharedGlobeErrorPath(err, `${window.location.pathname}${window.location.search}`));
       }
     };
 
