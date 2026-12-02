@@ -89,12 +89,20 @@ type ClientRequestOptions = {
   skipServerErrorRedirect?: boolean;
 };
 
+type GlobeDataRequestOptions = ClientRequestOptions & {
+  /** 전역 오류 화면 이동을 끄고 호출 화면이 상태 코드별로 직접 이동함 */
+  skipGlobalErrorHandling?: boolean;
+  /** 공유 지구본이 404와 빈 지구본을 구분해야 해서 실패를 null로 바꾸지 않고 그대로 던짐 (GLB-204) */
+  throwOnError?: boolean;
+};
+
 export const getGlobeData = async (
   uuid: string,
   token?: string,
   useToken = true,
-  options?: ClientRequestOptions
+  options?: GlobeDataRequestOptions
 ): Promise<GlobeResponse | null> => {
+  const { throwOnError, ...requestOptions } = options ?? {};
   try {
     let authToken = "";
 
@@ -107,9 +115,10 @@ export const getGlobeData = async (
       }
     }
 
-    const data = await apiGet<GlobeResponse>(`/api/v1/globes/${uuid}`, {}, authToken, options);
+    const data = await apiGet<GlobeResponse>(`/api/v1/globes/${uuid}`, {}, authToken, requestOptions);
     return data;
   } catch (error) {
+    if (throwOnError) throw error;
     // 서버 사이드에서 401/500 에러와 제한 시간 초과(408)는 다시 throw (error.tsx에서 처리)
     if (typeof window === "undefined" && error instanceof ApiError) {
       if (error.status === 401 || error.status === REQUEST_TIMEOUT_STATUS || error.status >= 500) {

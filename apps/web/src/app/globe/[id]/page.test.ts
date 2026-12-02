@@ -3,12 +3,14 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import { afterEach, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/apiClient";
 import { getDiariesList } from "@/services/diaryService";
+import { getGlobeData } from "@/services/memberService";
 
 import GlobePage from "./page";
 
-// 실제 Next 라우터처럼 렌더마다 같은 객체를 돌려준다
-const { router } = vi.hoisted(() => ({ router: { push: () => {}, replace: () => {} } }));
+// 실제 Next 라우터처럼 렌더마다 같은 객체를 돌려주고, 오류 화면 이동을 확인하도록 호출을 기록함
+const { router } = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "shared-globe" }),
   useRouter: () => router,
@@ -24,7 +26,7 @@ vi.mock("@/utils/cookies", () => ({ getAuthInfo: () => ({}) }));
 vi.mock("@/services/bookmarkService", () => ({ getBookmarks: vi.fn() }));
 vi.mock("@/services/diaryService", () => ({ getDiariesList: vi.fn() }));
 vi.mock("@/services/memberService", () => ({
-  getGlobeData: () => new Promise(() => undefined),
+  getGlobeData: vi.fn(() => new Promise(() => undefined)),
   getTravelInsight: () => new Promise(() => undefined),
 }));
 
@@ -41,7 +43,27 @@ it("공유 지구본 응답이 대기 중이면 빈 화면 대신 로딩 상태�
     renderer = create(createElement(GlobePage));
   });
   expect(renderer.root.findAllByProps({ role: "status" })).toHaveLength(1);
-  expect(JSON.stringify(renderer.toJSON())).toContain("지구본을 불러오는 중");
+  expect(JSON.stringify(renderer.toJSON())).toContain("지구본을 불러오고 있어요");
+});
+
+it("공유 지구본 데이터를 불러오지 못하면 빈 지구본 대신 로딩을 유지한 채 오류 화면으로 이동한다 (GLB-204)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  vi.stubGlobal("window", { location: { pathname: "/globe/shared-globe", search: "" } });
+  router.replace.mockClear();
+  vi.mocked(getGlobeData).mockRejectedValueOnce(new ApiError("not found", 404, "/api/v1/globes/shared-globe"));
+
+  await act(() => {
+    renderer = create(createElement(GlobePage));
+  });
+
+  expect(getGlobeData).toHaveBeenLastCalledWith("shared-globe", undefined, false, {
+    skipGlobalErrorHandling: true,
+    throwOnError: true,
+  });
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith("/error?type=404");
+  expect(renderer.root.findAllByProps({ role: "status" })).toHaveLength(1);
+  expect(JSON.stringify(renderer.toJSON())).not.toContain("여행 데이터가 없어요");
 });
 
 it("지구본 데이터 응답을 기다리지 않고 여행 기록 목록을 함께 요청한다 (GLB-203)", async () => {
