@@ -16,6 +16,10 @@ import { resolveImageUrl } from "@/utils/imageUrl";
 
 import { getS3UploadUrl, putToPresignedUrl, toUploadFileName } from "./profileService";
 
+// 토큰 재발급까지 실패한 401은 일반 실패 문구 대신 로그인 만료 화면으로 보냄 (GLB-225)
+// 5xx는 입력한 기록이 사라지지 않도록 오류 화면으로 이동하지 않고 화면이 안내함
+const DIARY_WRITE_REQUEST_OPTIONS = { skipServerErrorRedirect: true };
+
 /**
  * DiaryData를 DiaryDetail로 변환합니다.
  *
@@ -136,9 +140,12 @@ export const createDiary = async (params: CreateDiaryParams, token?: string): Pr
     throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
-  const response = await apiPost<CreateDiaryResponse>("/api/v1/diaries", params, authToken, {
-    skipGlobalErrorHandling: true,
-  });
+  const response = await apiPost<CreateDiaryResponse>(
+    "/api/v1/diaries",
+    params,
+    authToken,
+    DIARY_WRITE_REQUEST_OPTIONS
+  );
 
   return response.data.diaryId;
 };
@@ -231,7 +238,7 @@ export const deleteDiary = async (diaryId: string | number, token?: string): Pro
   }
 
   try {
-    await apiDelete(`/api/v1/diaries/${diaryId}`, undefined, authToken, { skipGlobalErrorHandling: true });
+    await apiDelete(`/api/v1/diaries/${diaryId}`, undefined, authToken, DIARY_WRITE_REQUEST_OPTIONS);
   } catch (error) {
     logger.error("[deleteDiary] 실패:", error);
     throw new Error("여행 기록 삭제에 실패했어요. 잠시 후 다시 시도해 주세요.");
@@ -298,7 +305,7 @@ export const updateDiary = async (
   }
 
   try {
-    await apiPut(`/api/v1/diaries/${diaryId}`, params, authToken, { skipGlobalErrorHandling: true });
+    await apiPut(`/api/v1/diaries/${diaryId}`, params, authToken, DIARY_WRITE_REQUEST_OPTIONS);
   } catch (error) {
     logger.error("[updateDiary] 실패:", error);
     if (error instanceof ApiError) throw error;
