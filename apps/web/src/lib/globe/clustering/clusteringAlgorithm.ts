@@ -15,10 +15,27 @@ import {
   GEO_DISTANCE_THRESHOLD,
   OVERLAP_THRESHOLD_RATIO,
 } from "@/constants/clusteringConstants";
-import { estimateBubbleWidth, haversineDistance } from "@/lib/globe/calculations";
+import { estimateBubbleWidth, haversineDistance, isFacingCamera } from "@/lib/globe/calculations";
 import type { ClusterData } from "@/types/clustering";
 
 import { createCountryClusters, createIndividualCityClusters } from "./clusterCreators";
+
+/**
+ * 지구본의 현재 카메라 시점을 읽고, 쓸 수 없는 값이면 null 반환함
+ * @param globe - Globe 인스턴스
+ * @returns 위도·경도·고도가 모두 유한한 시점 또는 null
+ */
+const readPointOfView = (globe: GlobeInstance) => {
+  if (typeof globe.pointOfView !== "function") return null;
+  try {
+    const pointOfView = globe.pointOfView();
+    if (!pointOfView) return null;
+    const { lat, lng, altitude } = pointOfView;
+    return [lat, lng, altitude].every(Number.isFinite) ? { lat, lng, altitude } : null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * 메인 클러스터링 로직
@@ -103,14 +120,25 @@ export const clusterLocations = (
         !Number.isNaN(screenPos.y)
     );
 
+  // 뒷면 국가는 three-globe가 라벨을 숨기므로 겹침 판단에 넣으면 앞면 가장자리 라벨이 보이지 않는 국가와 대륙으로 묶임 (GLB-231)
+  // 시점을 읽지 못하면 기존처럼 모두 앞면으로 보고 겹침을 판단함
+  const pointOfView = readPointOfView(globe);
+  const frontClusters = pointOfView
+    ? clustersWithPos.filter(({ lat, lng }) => isFacingCamera(lat, lng, pointOfView))
+    : clustersWithPos;
+  // 회전해 앞면으로 오면 다음 재계산(회전 중 100ms 주기) 전까지도 라벨이 있도록 개별 국가로 남겨 둠
+  const backClusters = pointOfView
+    ? clustersWithPos.filter(({ lat, lng }) => !isFacingCamera(lat, lng, pointOfView))
+    : [];
+
   // ============================================
   // 4. BFS로 화면에서 겹치는 클러스터 그룹 찾기
   // ============================================
   const processedIds = new Set<string>();
   const finalClusters: ClusterData[] = [];
 
-  for (let i = 0; i < clustersWithPos.length; i++) {
-    const startCluster = clustersWithPos[i];
+  for (let i = 0; i < frontClusters.length; i++) {
+    const startCluster = frontClusters[i];
     if (processedIds.has(startCluster.id)) continue;
 
     // BFS로 연결된 모든 겹치는 클러스터 찾기
@@ -122,8 +150,8 @@ export const clusterLocations = (
     while (head < queue.length) {
       const currentCluster = queue[head++];
 
-      for (let j = 0; j < clustersWithPos.length; j++) {
-        const candidateCluster = clustersWithPos[j];
+      for (let j = 0; j < frontClusters.length; j++) {
+        const candidateCluster = frontClusters[j];
         if (processedIds.has(candidateCluster.id)) continue;
 
         // 화면 거리 계산
@@ -251,6 +279,8 @@ export const clusterLocations = (
       finalClusters.push(startCluster);
     }
   }
+
+  finalClusters.push(...backClusters);
 
   return finalClusters;
 };
