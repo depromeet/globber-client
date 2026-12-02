@@ -38,17 +38,18 @@ export const getValidatedAuthToken = (token?: string): string => {
   }
 
   if (!authToken) {
-    throw new Error("인증 정보가 없습니다. 다시 로그인해주세요.");
+    throw new Error("인증 정보가 없어요. 다시 로그인해 주세요.");
   }
 
   return authToken;
 };
 
 /**
- * 모든 쿠키를 삭제합니다.
- * 클라이언트 전용 함수입니다.
+ * 현재 환경의 인증 쿠키(AUTH_COOKIE)를 삭제합니다. 다른 쿠키(GA, 운영 세션 등)는 지우지 않습니다.
+ * 저장할 때의 domain을 알 수 없으므로 domain 없이, 현재 호스트, 부모 도메인으로 모두 만료시킵니다.
+ * 로그아웃·탈퇴·인증 오류에서 함께 쓰는 유일한 쿠키 삭제 함수입니다. 클라이언트 전용 함수입니다.
  */
-export const clearAllCookies = (): void => {
+export const clearAuthCookies = (): void => {
   if (typeof document === "undefined") return;
 
   const hostname = window.location.hostname;
@@ -69,15 +70,35 @@ export const clearAllCookies = (): void => {
 
   const domainCandidates: (string | undefined)[] = [undefined, ...parentDomains];
 
-  // 모든 쿠키 가져오기
-  const allCookies = document.cookie.split("; ");
-
-  // 각 쿠키를 모든 도메인 후보에 대해 삭제
-  for (const cookie of allCookies) {
-    const cookieName = cookie.split("=")[0];
+  // 개발 환경의 인증 쿠키만 삭제해 운영 세션과 다른 쿠키를 보존한다
+  for (const cookieName of Object.values(AUTH_COOKIE)) {
     for (const d of domainCandidates) {
       const domainAttr = d ? `; domain=${d}` : "";
       document.cookie = `${cookieName}=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domainAttr}`;
     }
   }
+};
+
+/**
+ * 내 지구본으로 이동합니다. 클라이언트 전용.
+ * uuid 쿠키가 없으면 세션이 깨진 상태이므로, 아무 반응이 없게 두지 않고 쿠키를 정리한 뒤 로그인으로 보냅니다.
+ * (토큰만 남아 있으면 /login이 다시 지구본으로 되돌려 보내기 때문에 쿠키 정리가 필요합니다)
+ *
+ * 브라우저 뒤로가기(popstate) 처리처럼 history 항목을 더 쌓으면 안 되는 곳에서는 replace: true로 지금 항목을 바꿉니다 (GLB-272)
+ */
+export const goToMyGlobe = (
+  router: { push: (href: string) => void; replace?: (href: string) => void },
+  options?: { replace?: boolean }
+): void => {
+  const navigate = (href: string) => {
+    if (options?.replace && router.replace) router.replace(href);
+    else router.push(href);
+  };
+  const { uuid } = getAuthInfo();
+  if (uuid) {
+    navigate(`/globe/${uuid}`);
+    return;
+  }
+  clearAuthCookies();
+  navigate("/login");
 };

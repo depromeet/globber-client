@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 
-import Error500Icon from "@/assets/icons/500_error.png";
+import Error500Icon from "@/assets/icons/500_error.webp";
 import { Button } from "@/components/common/Button";
+import { getMaintenanceDetails } from "@/constants/maintenance";
 
-const MAINTENANCE_DETAILS = [
-  { label: "점검 내용", value: "여행 사진 표시 오류 수정" },
-  { label: "진행 상태", value: "작업 중", highlight: true },
-  { label: "재개 예정", value: "복구 완료 즉시" },
-];
+// 점검 내용은 환경 변수로 정한다 (GLB-350)
+const MAINTENANCE_DETAILS = getMaintenanceDetails();
 
 // 점검이 끝났다면 원래 요청한 페이지가 그대로 열린다 (점검 중에는 URL을 유지한 채 rewrite 되므로)
 const handleRefresh = () => {

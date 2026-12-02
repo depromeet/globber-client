@@ -5,27 +5,30 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 
 import type { TravelPattern } from "@globber/shared/types/travelPatterns";
-import { buildErrorPagePath, toErrorTypeFromStatus } from "@globber/shared/utils/errorType";
+import { buildErrorPagePath } from "@globber/shared/utils/errorType";
 import { mapGlobeDataToTravelPatterns } from "@globber/shared/utils/globeDataMapper";
+import { logger } from "@globber/shared/utils/logger";
 import { sendGAEvent } from "@next/third-parties/google";
 
 import { BackButton } from "@/components/common/Button";
+import { GlobeLoadingState } from "@/components/common/GlobeLoadingState";
 import { Header } from "@/components/common/Header";
 import type { GlobeRef } from "@/components/globe/Globe";
 import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { GlobeHeader } from "@/components/globe/GlobeHeader";
 import ListView from "@/components/listView/ListView";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
-import { ApiError } from "@/lib/apiClient";
 import { getBookmarks } from "@/services/bookmarkService";
 import { getDiariesList } from "@/services/diaryService";
 import { getGlobeData, getTravelInsight } from "@/services/memberService";
 import { getAuthInfo } from "@/utils/cookies";
 import { getDiaryThumbnails } from "@/utils/diaryThumbnailMapper";
 
+import { getSharedGlobeErrorPath } from "./sharedGlobeErrorPath";
+
 const Globe = dynamic(() => import("@/components/globe/Globe"), {
   ssr: false,
-  loading: () => <div></div>,
+  loading: () => <GlobeLoadingState />,
 });
 
 const GlobePage = () => {
@@ -59,12 +62,13 @@ const GlobePage = () => {
 
   // 이전 경로 확인 (sessionStorage 사용)
   useEffect(() => {
-    const fromPage = sessionStorage.getItem("fromSavedGlobe");
-    if (fromPage === "true") setFromSavedGlobe(true);
-  }, []);
+    // 저장된 지구본에서 연 그 지구본일 때만 뒤로가기를 보여, 같은 탭에서 직접 연 다른 공유 링크에는 보이지 않게 한다
+    setFromSavedGlobe(sessionStorage.getItem("fromSavedGlobe") === urlUuid);
+  }, [urlUuid]);
 
   // 변수
-  const listViewPaddingTop = isMyGlobe ? 12 : 28; // 80 - 68 or 80 - 52
+  // 헤더 높이 + 보정값 = 80 (글로브 뷰 pt-20과 맞춤). 아이콘 헤더 61px(5 + 44 + 12), 아이콘 없는 헤더 60px(min-h-15)
+  const listViewPaddingTop = isMyGlobe || fromSavedGlobe ? 19 : 20; // 80 - 61 or 80 - 60
 
   // 실제 API 데이터 로드
   useEffect(() => {
@@ -80,14 +84,27 @@ const GlobePage = () => {
         const isMyGlobeCheck = myUuid === urlUuid;
         setIsMyGlobe(isMyGlobeCheck);
 
+        // 서로 기다릴 필요가 없는 지구본 데이터와 여행 기록 목록은 함께 요청한다 (GLB-203)
         // URL의 uuid로 지구본 데이터 요청 (토큰 없이)
-        const globeResponse = await getGlobeData(urlUuid, undefined, false);
-        let insightResponse: string | undefined;
+        const [globeResponse, diaryData] = await Promise.all([
+          // 실패를 빈 지구본으로 보이지 않도록 오류를 그대로 받아 이 화면이 오류 화면으로 보냄 (GLB-204)
+          getGlobeData(urlUuid, undefined, false, { skipGlobalErrorHandling: true, throwOnError: true }),
+          getDiariesList(urlUuid),
+        ]);
+        const globeMemberId = globeResponse?.data?.memberId;
 
-        if (globeResponse?.data?.memberId) insightResponse = await getTravelInsight(globeResponse.data.memberId, false);
+        // memberId가 필요한 여행 인사이트와 (타인 지구본의) 북마크 상태도 함께 요청한다
+        const [insightResponse, isAlreadyBookmarked] = await Promise.all([
+          globeMemberId ? getTravelInsight(globeMemberId, false) : Promise.resolve(undefined),
+          !isMyGlobeCheck && globeMemberId
+            ? getBookmarks()
+                .then(bookmarks => bookmarks.some(({ memberId }) => memberId === globeMemberId))
+                // 북마크 목록 조회 실패 시 기본값 유지
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
 
-        // 여행 기록 데이터를 가져와서 도시별/국가별 썸네일 생성
-        const diaryData = await getDiariesList(urlUuid);
+        // 여행 기록 데이터로 도시별/국가별 썸네일 생성
         const {
           cityThumbnails,
           countryThumbnails: countryThumbMap,
@@ -120,31 +137,17 @@ const GlobePage = () => {
           if (!isMyGlobeCheck && globeResponse.data.memberId) {
             setTargetMemberId(globeResponse.data.memberId);
 
-            // 북마크 상태 확인
-            try {
-              const bookmarks = await getBookmarks();
-              const isAlreadyBookmarked = bookmarks.some(({ memberId }) => memberId === globeResponse.data.memberId);
-
-              setIsBookmarked(isAlreadyBookmarked);
-            } catch {
-              // 북마크 목록 조회 실패 시 기본값 유지
-            }
+            // 북마크 상태 반영 (조회 실패 시 기본값 유지)
+            if (isAlreadyBookmarked !== null) setIsBookmarked(isAlreadyBookmarked);
           }
         }
         setTravelInsight(insightResponse || "");
-      } catch (err) {
-        console.error("Globe data load failed:", err);
-
-        if (err instanceof ApiError) {
-          const errorType = toErrorTypeFromStatus(err.status);
-
-          if (errorType === "401" || errorType === "500") {
-            router.replace(buildErrorPagePath(errorType));
-            return;
-          }
-        }
-      } finally {
         setIsDataLoaded(true);
+      } catch (err) {
+        logger.error("Globe data load failed:", err);
+
+        // 실패 시 빈 지구본 화면을 거치지 않도록 로딩 화면을 유지한 채 오류 화면으로 이동함 (GLB-204)
+        router.replace(getSharedGlobeErrorPath(err, `${window.location.pathname}${window.location.search}`));
       }
     };
 
@@ -154,14 +157,14 @@ const GlobePage = () => {
 
   const hasBackButton = isZoomed || hasClusterSelected;
 
-  if (!isDataLoaded) return null;
+  if (!isDataLoaded) return <GlobeLoadingState />;
 
   if (travelPatterns.length === 0) {
     return (
       <div className="w-full h-dvh flex items-center justify-center">
         <div className="text-white text-xl text-center">
-          <div>🌍 여행 데이터가 없습니다</div>
-          <div className="text-sm text-gray-400 mt-2">사진을 업로드하여 여행 기록을 만들어보세요</div>
+          <div>🌍 여행 데이터가 없어요</div>
+          <div className="text-sm text-gray-400 mt-2">사진을 추가해 여행 기록을 만들어보세요</div>
         </div>
       </div>
     );
@@ -248,7 +251,7 @@ const GlobePage = () => {
           </div>
 
           {/* 하단 버튼들 - position absolute */}
-          <div className="absolute bottom-11.5 left-0 right-0 z-10 px-4">
+          <div className="absolute bottom-[calc(46px+var(--safe-area-bottom))] left-0 right-0 z-10 px-4">
             <GlobeFooter
               isZoomed={hasBackButton}
               viewMode={viewMode}
@@ -290,7 +293,7 @@ const GlobePage = () => {
           </div>
 
           {/* 리스트뷰 콘텐츠 - 헤더 아래, 푸터 위 */}
-          <div className="flex-1 flex flex-col items-center overflow-hidden pb-30">
+          <div className="flex-1 flex flex-col items-center overflow-hidden pb-[calc(120px+var(--safe-area-bottom))]">
             <div className="max-w-lg w-full h-full mt-4">
               <ListView travelPatterns={travelPatterns} isMyGlobe={isMyGlobe} uuid={urlUuid} />
             </div>
@@ -298,7 +301,7 @@ const GlobePage = () => {
 
           {/* 하단 버튼들 - 푸터 영역 (absolute 제거) */}
           <div
-            className="fixed bottom-0 left-0 right-0 z-10 h-36.5"
+            className="fixed bottom-0 left-0 right-0 z-10 h-[calc(146px+var(--safe-area-bottom))]"
             style={{
               background: "linear-gradient(180deg, rgba(13, 13, 20, 0.00) 0%, #0D0D14 16.35%)",
             }}

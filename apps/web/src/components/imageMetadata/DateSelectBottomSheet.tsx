@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
 import { DateSelectFormData, dateSelectSchema, extractDigits, formatYearMonth } from "@globber/shared/schemas/date";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { sendGAEvent } from "@next/third-parties/google";
+
+import { cn } from "@/utils/cn";
 
 import { BaseInputBottomSheet } from "./BaseInputBottomSheet";
 
@@ -15,6 +17,8 @@ type DateSelectBottomSheetProps = {
   onConfirm?: (date: string) => void;
   photoIndex?: number;
   hasExistingDate?: boolean;
+  /** 이미 고른 날짜(YYYY.MM). 칩을 눌러 수정할 때 입력란에 채워 둔다 (GLB-261) */
+  initialDate?: string | null;
 };
 
 export const DateSelectBottomSheet = ({
@@ -23,13 +27,14 @@ export const DateSelectBottomSheet = ({
   onConfirm,
   photoIndex = 0,
   hasExistingDate = false,
+  initialDate = null,
 }: DateSelectBottomSheetProps) => {
   const {
     watch,
     setValue,
     handleSubmit,
     reset,
-    formState: { isValid },
+    formState: { isValid, errors },
   } = useForm<DateSelectFormData>({
     resolver: standardSchemaResolver(dateSelectSchema),
     defaultValues: {
@@ -39,6 +44,13 @@ export const DateSelectBottomSheet = ({
   });
 
   const dateValue = watch("date");
+  const initialDateRef = useRef(initialDate);
+  useEffect(() => {
+    initialDateRef.current = initialDate;
+  });
+  // 입력 중(YYYY.M까지)에는 안내하지 않고, YYYY.MM을 다 채웠는데 범위를 벗어날 때만 이유를 보여 준다 (GLB-260)
+  const isComplete = /^\d{4}\.\d{2}$/.test(dateValue);
+  const errorMessage = isComplete ? errors.date?.message : undefined;
 
   const handleInputChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,16 +114,20 @@ export const DateSelectBottomSheet = ({
         photo_index: photoIndex,
         has_value: hasExistingDate,
       });
-      reset({ date: "" });
+      // 바텀시트가 열리는 순간의 날짜만 채운다 (열린 동안 initialDate가 바뀌어도 입력을 덮지 않음)
+      const openingDate = initialDateRef.current;
+      reset({ date: openingDate ?? "" });
+      // 채워 둔 날짜도 확인 버튼을 바로 누를 수 있도록 검사한다
+      if (openingDate) setValue("date", openingDate, { shouldValidate: true });
     }
-  }, [isOpen, reset, photoIndex, hasExistingDate]);
+  }, [isOpen, reset, setValue, photoIndex, hasExistingDate]);
 
   return (
     <BaseInputBottomSheet
       isOpen={isOpen}
       onClose={handleClose}
       onConfirm={handleSubmit(onSubmit)}
-      title="날짜 추가"
+      title={initialDate ? "날짜 수정" : "날짜 추가"}
       isValid={isValid}
     >
       <input
@@ -119,9 +135,19 @@ export const DateSelectBottomSheet = ({
         value={dateValue}
         onChange={handleInputChange}
         placeholder="YYYY.MM"
-        className="w-full bg-[#1B293E] outline-none text-white placeholder-text-thirdly border border-[#243246] focus:border-[#778A9B] rounded-2xl px-4 py-3.5 text-base transition-colors"
+        className={cn(
+          "w-full bg-[#1B293E] outline-none text-white placeholder-text-thirdly border border-[#243246] focus:border-border-thirdly rounded-2xl px-4 py-3.5 text-base transition-colors",
+          errorMessage && "border-state-warning focus:border-state-warning"
+        )}
         inputMode="numeric"
+        aria-invalid={Boolean(errorMessage)}
+        aria-describedby={errorMessage ? "date-select-error" : undefined}
       />
+      {errorMessage && (
+        <p id="date-select-error" role="alert" className="mt-2 px-1 text-xs font-medium text-state-warning">
+          {errorMessage}
+        </p>
+      )}
     </BaseInputBottomSheet>
   );
 };

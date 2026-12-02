@@ -8,6 +8,7 @@ import type {
   DeleteCityResponse,
 } from "@globber/shared/types/city";
 import { transformApiDataToCity } from "@globber/shared/utils/cityMapper";
+import { logger } from "@globber/shared/utils/logger";
 
 import { apiDelete, apiGet, apiPost } from "@/lib/apiClient";
 
@@ -16,7 +17,7 @@ export const fetchCities = async (params: CityApiParams = {}): Promise<City[]> =
     const data = await apiGet<CityApiResponse>("/api/v1/cities/favorites", params);
     return data.data.cityResponseList.map(transformApiDataToCity);
   } catch (error) {
-    console.error("Failed to fetch cities:", error);
+    logger.error("Failed to fetch cities:", error);
     throw error;
   }
 };
@@ -32,7 +33,7 @@ export const searchCities = async (keyword: string): Promise<City[]> => {
     });
     return data.data.cities.map(transformApiDataToCity);
   } catch (error) {
-    console.error("Failed to search cities:", error);
+    logger.error("Failed to search cities:", error);
     throw error;
   }
 };
@@ -40,10 +41,10 @@ export const searchCities = async (keyword: string): Promise<City[]> => {
 // 도시 추가 API
 export const addCity = async (request: AddCityRequest, token: string): Promise<AddCityResponse> => {
   try {
-    const data = await apiPost<AddCityResponse>("/api/v1/cities", request, token);
+    const data = await apiPost<AddCityResponse>("/api/v1/cities", request, token, { skipGlobalErrorHandling: true });
     return data;
   } catch (error) {
-    console.error("Failed to add city:", error);
+    logger.error("Failed to add city:", error);
     throw error;
   }
 };
@@ -51,10 +52,12 @@ export const addCity = async (request: AddCityRequest, token: string): Promise<A
 // 도시 삭제 API
 export const deleteCity = async (cityId: number, token: string): Promise<DeleteCityResponse> => {
   try {
-    const data = await apiDelete<DeleteCityResponse>(`/api/v1/cities/${cityId}`, undefined, token);
+    const data = await apiDelete<DeleteCityResponse>(`/api/v1/cities/${cityId}`, undefined, token, {
+      skipGlobalErrorHandling: true,
+    });
     return data;
   } catch (error) {
-    console.error("Failed to delete city:", error);
+    logger.error("Failed to delete city:", error);
     throw error;
   }
 };

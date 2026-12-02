@@ -9,7 +9,7 @@ import { CityItem } from "./CityItem";
 type PopularCitiesListProps = {
   cities: City[];
   selectedCityIds: Set<string>;
-  registeredCityNames?: Set<string>; // 이미 등록된 도시 이름 목록
+  registeredCityIds?: Set<string>; // 이미 등록된 도시 ID 목록
   onAddCity: (city: City) => void;
   onRemoveCity: (cityId: string) => void;
   isLoading?: boolean;
@@ -21,7 +21,7 @@ export const PopularCitiesList = memo(
   ({
     cities,
     selectedCityIds,
-    registeredCityNames = new Set(),
+    registeredCityIds = new Set(),
     onAddCity,
     onRemoveCity,
     isSearching = false,
@@ -71,7 +71,7 @@ export const PopularCitiesList = memo(
     if (!isSearching && hasSearched && cities.length === 0) {
       return (
         <div className="flex flex-col justify-center items-center pt-30 gap-2">
-          <div className="text-white font-medium text-xl">검색 결과가 없습니다</div>
+          <div className="text-white font-medium text-xl">검색 결과가 없어요</div>
           <div className="text-[#808992] font-medium text-base">일부 나라 및 도시는 순차적으로 추가될 예정이에요</div>
         </div>
       );
@@ -84,7 +84,7 @@ export const PopularCitiesList = memo(
             key={city.id}
             city={city}
             isSelected={selectedCityIds.has(city.id)}
-            isRegistered={registeredCityNames.has(city.name)}
+            isRegistered={registeredCityIds.has(city.id)}
             onAdd={onAddCity}
             onRemove={onRemoveCity}
             showDivider={index < cities.length - 1}
