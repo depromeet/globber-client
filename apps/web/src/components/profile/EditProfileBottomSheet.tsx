@@ -255,7 +255,7 @@ export const EditProfileBottomSheet = ({
               className={cn(
                 "text-xs font-medium underline transition-colors",
                 isLoading
-                  ? "text-text-thirdly cursor-not-allowed"
+                  ? "text-text-thirdly cursor-not-allowed opacity-50"
                   : "text-text-secondary cursor-pointer hover:text-text-primary"
               )}
               onClick={() => {
@@ -274,7 +274,7 @@ export const EditProfileBottomSheet = ({
                 accept="image/*"
                 onChange={handleImageChange}
                 disabled={isLoading}
-                className="hidden"
+                className="hidden disabled:opacity-50"
               />
             </label>
           </div>

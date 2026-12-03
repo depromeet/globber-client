@@ -10,6 +10,7 @@ import { sendGAEvent } from "@next/third-parties/google";
 
 import BookmarkIcon from "@/assets/icons/bookmark.svg";
 import BookmarkFilledIcon from "@/assets/icons/bookmark-filled.svg";
+import { Button } from "@/components/common/Button";
 import { Dropdown } from "@/components/common/Dropdown";
 import { toast } from "@/components/common/GlobalToast";
 import { Header } from "@/components/common/Header";
@@ -184,18 +185,18 @@ const GlobeList = ({
             </button>
 
             {/* 북마크 버튼 */}
-            <button
+            <Button
               type="button"
               onClick={e => {
                 e.stopPropagation();
                 onSaveToggle(memberId);
               }}
               disabled={isLoading}
-              className="shrink-0 w-7 h-7 flex items-center justify-center hover:opacity-80 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 w-7 h-7 p-0 bg-transparent text-white enabled:hover:bg-transparent enabled:hover:opacity-80 transition-opacity"
               aria-label={bookmarked ? "저장 해제" : "저장"}
             >
               {bookmarked ? <BookmarkFilledIcon alt="저장됨" /> : <BookmarkIcon alt="저장 안 됨" />}
-            </button>
+            </Button>
           </div>
         ))}
       </div>
