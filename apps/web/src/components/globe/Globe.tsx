@@ -11,7 +11,8 @@ import { logger } from "@globber/shared/utils/logger";
 import { sendGAEvent } from "@next/third-parties/google";
 import type { GlobeInstance } from "globe.gl";
 
-import { GlobeLoadingState } from "@/components/common/GlobeLoadingState";
+import { Button } from "@/components/common/Button";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { env } from "@/config/env";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
 import { ANIMATION_DURATION, COLORS, GLOBE_CONFIG, VIEWPORT_DEFAULTS } from "@/constants/globeConfig";
@@ -98,6 +99,8 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
     // 이전에 받은 GeoJSON이 있으면 로딩 없이 바로 그린다
     const [globeLoading, setGlobeLoading] = useState(() => getCachedWorldFeatures() === null);
     const [globeError, setGlobeError] = useState<string | null>(null);
+    // 재시도 버튼을 누를 때마다 올려 GeoJSON 요청 effect를 다시 실행한다 (GLB-230)
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [countriesData, setCountriesData] = useState<GeoJSONFeature[]>(() => getCachedWorldFeatures() ?? []);
     const [windowSize, setWindowSize] = useState({
       width: typeof window !== "undefined" ? window.innerWidth : VIEWPORT_DEFAULTS.WIDTH,
@@ -512,7 +515,14 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
       return () => {
         isActive = false;
       };
-    }, []);
+    }, [loadAttempt]);
+
+    // 실패한 요청은 모듈 캐시에 남지 않으므로 다시 부르면 GeoJSON을 새로 요청한다
+    const handleRetryLoad = () => {
+      setGlobeError(null);
+      setGlobeLoading(true);
+      setLoadAttempt(prev => prev + 1);
+    };
 
     // 윈도우 리사이즈 감지
     useEffect(() => {
@@ -620,30 +630,27 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
       };
     }, [globeLoading, globeError]);
 
+    // 고정 크기 대신 지구본이 그려질 영역을 그대로 채워 화면 폭에 맞춘다 (GLB-230)
     if (globeLoading) {
-      return <GlobeLoadingState />;
+      return (
+        <div role="status" aria-label="지구본을 불러오는 중" className="w-full h-full flex items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      );
     }
 
     if (globeError) {
       return (
-        <div
-          style={{
-            width: GLOBE_CONFIG.WIDTH,
-            height: GLOBE_CONFIG.HEIGHT,
-            borderRadius: "50%",
-            background: "radial-gradient(circle at 30% 30%, #2c3e50 0%, #1a252f 100%)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "white",
-            fontSize: "14px",
-            textAlign: "center",
-            flexDirection: "column",
-            gap: "10px",
-          }}
-        >
-          <div>⚠️ 지구본 로딩 실패</div>
-          <div style={{ fontSize: "12px", opacity: 0.8 }}>인터넷 연결을 확인해 주세요</div>
+        <div role="alert" className="w-full h-full flex flex-col items-center justify-center gap-5 px-4 text-center">
+          <div className="flex flex-col gap-2">
+            <p className="text-[var(--color-text-primary)] text-lg font-bold break-keep">{globeError}</p>
+            <p className="text-[var(--color-text-secondary)] text-sm break-keep">
+              인터넷 연결을 확인하고 다시 시도해 주세요.
+            </p>
+          </div>
+          <Button variant="primary" size="lg" onClick={handleRetryLoad} className="w-full max-w-xs">
+            다시 시도
+          </Button>
         </div>
       );
     }
