@@ -18,6 +18,7 @@ import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { GlobeHeader } from "@/components/globe/GlobeHeader";
 import ListView from "@/components/listView/ListView";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
+import { loadWorldFeatures } from "@/lib/globe/worldGeoJson";
 import { getBookmarks } from "@/services/bookmarkService";
 import { getDiariesList } from "@/services/diaryService";
 import { getGlobeData, getTravelInsight } from "@/services/memberService";
@@ -90,6 +91,8 @@ const GlobePage = () => {
           // 실패를 빈 지구본으로 보이지 않도록 오류를 그대로 받아 이 화면이 오류 화면으로 보냄 (GLB-204)
           getGlobeData(urlUuid, undefined, false, { skipGlobalErrorHandling: true, throwOnError: true }),
           getDiariesList(urlUuid),
+          // 지도 데이터까지 받은 뒤 한 번에 화면을 바꾼다. 실패하면 막지 않고 Globe의 오류 화면이 다시 시도를 맡는다
+          loadWorldFeatures().catch(() => undefined),
         ]);
         const globeMemberId = globeResponse?.data?.memberId;
 

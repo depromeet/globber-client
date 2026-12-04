@@ -650,9 +650,18 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
               인터넷 연결을 확인하고 다시 시도해 주세요.
             </p>
           </div>
-          <Button variant="primary" size="lg" onClick={handleRetryLoad} className="w-full max-w-xs">
-            다시 시도
-          </Button>
+          <div className="w-full max-w-xs flex flex-col gap-2">
+            <Button variant="primary" size="lg" onClick={handleRetryLoad} className="w-full">
+              다시 시도
+            </Button>
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="w-full h-14 px-12 py-4 rounded-2xl inline-flex justify-center items-center gap-2.5 text-[var(--color-text-primary)] text-lg font-bold hover:bg-[var(--color-surface-placeholder--8)] transition-colors"
+            >
+              홈으로 이동
+            </button>
+          </div>
         </div>
       );
     }
