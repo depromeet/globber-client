@@ -136,6 +136,7 @@ export const clusterLocations = (
   // ============================================
   const processedIds = new Set<string>();
   const finalClusters: ClusterData[] = [];
+  const inputOrder = new Map(clustersWithPos.map(({ id }, index) => [id, index]));
 
   for (let i = 0; i < frontClusters.length; i++) {
     const startCluster = frontClusters[i];
@@ -227,6 +228,10 @@ export const clusterLocations = (
               group.some(({ items }) => expandedContinentCountryIds.has(items[0]?.id ?? ""));
 
             if (group.length > 1 && !hasExpandedCountry) {
+              // 겹침 탐색 순서는 회전 중 화면 좌표에 따라 바뀜
+              // 같은 국가 묶음이 같은 내용(도시 순서, 대표 국기, 중심 좌표)이 되도록 입력 순서로 맞춤 (GLB-296)
+              group.sort((a, b) => (inputOrder.get(a.id) ?? 0) - (inputOrder.get(b.id) ?? 0));
+
               // 2개 이상의 국가가 있으면 대륙 클러스터 생성
               const allItems = group.flatMap(({ items }) => items);
               const uniqueCountries = [...new Set(allItems.map(({ id }) => id))];
