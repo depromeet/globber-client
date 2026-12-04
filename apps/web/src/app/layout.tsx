@@ -4,7 +4,15 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { ClientLayout } from "@/components/common/ClientLayout";
 import { env } from "@/config/env";
-import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, OG_IMAGE, SITE_NAME, SITE_URL, THEME_COLOR } from "@/constants/site";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  THEME_COLOR,
+  TITLE_TEMPLATE,
+} from "@/constants/site";
 
 import "./globals.css";
 
@@ -13,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: DEFAULT_TITLE,
-    template: "%s | Globber",
+    template: TITLE_TEMPLATE,
   },
   description: DEFAULT_DESCRIPTION,
   // 하위 페이지와 공유 지구본 실패 분기가 그대로 물려받는 기본 공유 미리보기 (GLB-243)
