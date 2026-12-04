@@ -118,7 +118,7 @@ it("지형 데이터가 로딩 중이면 내부 지구본도 진행 상태를 �
     await act(async () => root.render(createElement(Globe, { travelPatterns: [], currentGlobeIndex: 0 })));
     const status = container.querySelector('[role="status"]');
     expect(status).not.toBeNull();
-    expect(status?.getAttribute("aria-label")).toBe("지구본을 불러오는 중");
+    expect(status?.textContent).toContain("지구본을 불러오는 중");
   } finally {
     await act(async () => root.unmount());
     state.worldReady = true;
