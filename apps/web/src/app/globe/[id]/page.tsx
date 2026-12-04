@@ -18,6 +18,7 @@ import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { GlobeHeader } from "@/components/globe/GlobeHeader";
 import ListView from "@/components/listView/ListView";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
+import { WORLD_GEOJSON_WAIT_MS } from "@/constants/globeConfig";
 import { loadWorldFeatures } from "@/lib/globe/worldGeoJson";
 import { getBookmarks } from "@/services/bookmarkService";
 import { getDiariesList } from "@/services/diaryService";
@@ -73,6 +74,8 @@ const GlobePage = () => {
 
   // 실제 API 데이터 로드
   useEffect(() => {
+    let waitTimer: ReturnType<typeof setTimeout> | undefined;
+
     const loadData = async () => {
       try {
         const { uuid: myUuid } = getAuthInfo();
@@ -85,6 +88,17 @@ const GlobePage = () => {
         const isMyGlobeCheck = myUuid === urlUuid;
         setIsMyGlobe(isMyGlobeCheck);
 
+        // 지도 데이터는 일정 시간까지만 기다린다. 넘으면 진행 중인 요청을 Globe가 이어받아 스피너와 결과/실패 화면을 보여준다
+        const worldFeaturesReady = new Promise<void>(resolve => {
+          waitTimer = setTimeout(resolve, WORLD_GEOJSON_WAIT_MS);
+          loadWorldFeatures()
+            .catch(() => undefined)
+            .then(() => {
+              clearTimeout(waitTimer);
+              resolve();
+            });
+        });
+
         // 서로 기다릴 필요가 없는 지구본 데이터와 여행 기록 목록은 함께 요청한다 (GLB-203)
         // URL의 uuid로 지구본 데이터 요청 (토큰 없이)
         const [globeResponse, diaryData] = await Promise.all([
@@ -92,7 +106,7 @@ const GlobePage = () => {
           getGlobeData(urlUuid, undefined, false, { skipGlobalErrorHandling: true, throwOnError: true }),
           getDiariesList(urlUuid),
           // 지도 데이터까지 받은 뒤 한 번에 화면을 바꾼다. 실패하면 막지 않고 Globe의 오류 화면이 다시 시도를 맡는다
-          loadWorldFeatures().catch(() => undefined),
+          worldFeaturesReady,
         ]);
         const globeMemberId = globeResponse?.data?.memberId;
 
@@ -156,6 +170,8 @@ const GlobePage = () => {
 
     // API 데이터 로드
     loadData();
+
+    return () => clearTimeout(waitTimer);
   }, [urlUuid, router]);
 
   const hasBackButton = isZoomed || hasClusterSelected;
