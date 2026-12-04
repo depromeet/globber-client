@@ -71,3 +71,6 @@ export const VIEWPORT_DEFAULTS = {
   WIDTH: 600, // SSR 시 기본 너비
   HEIGHT: 800, // SSR 시 기본 높이
 } as const;
+
+// 공유 지구본 페이지가 지도 데이터를 기다리는 최대 시간(ms). apiClient의 DEFAULT_REQUEST_TIMEOUT_MS와 같다
+export const WORLD_GEOJSON_WAIT_MS = 10_000;
