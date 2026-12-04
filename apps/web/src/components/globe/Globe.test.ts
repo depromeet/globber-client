@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   select: vi.fn(),
   router: { push: vi.fn() },
   worldReady: true,
+  loadWorld: null as null | (() => Promise<never[]>),
   globeApi: null as null | Record<string, unknown>,
 }));
 vi.mock("next/dynamic", async () => {
@@ -35,8 +36,11 @@ vi.mock("@next/third-parties/google", () => ({ sendGAEvent: vi.fn() }));
 vi.mock("@/lib/globe/globeMaterial", () => ({ createGlobeMaterial: () => ({}) }));
 vi.mock("@/lib/globe/worldGeoJson", () => ({
   getCachedWorldFeatures: () => (state.worldReady ? [] : null),
-  loadWorldFeatures: () => (state.worldReady ? Promise.resolve([]) : new Promise(() => undefined)),
+  loadWorldFeatures: () =>
+    state.loadWorld ? state.loadWorld() : state.worldReady ? Promise.resolve([]) : new Promise(() => undefined),
 }));
+// jsdom은 SVG 아이콘 import(data URL)를 태그 이름으로 그리지 못하므로 스피너는 빈 요소로 대신한다
+vi.mock("@/components/common/LoadingSpinner", () => ({ LoadingSpinner: () => null }));
 vi.mock("@/hooks/useClustering", () => ({
   useClustering: () => ({
     visibleItems: state.items,
@@ -114,10 +118,47 @@ it("지형 데이터가 로딩 중이면 내부 지구본도 진행 상태를 �
     await act(async () => root.render(createElement(Globe, { travelPatterns: [], currentGlobeIndex: 0 })));
     const status = container.querySelector('[role="status"]');
     expect(status).not.toBeNull();
-    expect(status?.textContent).toContain("지구본을 불러오고 있어요");
+    expect(status?.textContent).toContain("지구본을 불러오는 중");
   } finally {
     await act(async () => root.unmount());
     state.worldReady = true;
+    dom.window.close();
+  }
+});
+
+it("GeoJSON을 못 받으면 오류 문구를 보여 주고 다시 시도 버튼으로 다시 요청한다 (GLB-230)", async () => {
+  const dom = new JSDOM("", { url: "http://localhost" });
+  vi.stubGlobal("window", dom.window);
+  vi.stubGlobal("document", dom.window.document);
+  vi.stubGlobal("React", React);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  state.worldReady = false;
+  state.items = [];
+  const loadWorld = vi
+    .fn<() => Promise<never[]>>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce([]);
+  state.loadWorld = loadWorld;
+  const container = dom.window.document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(Globe, { travelPatterns: [], currentGlobeIndex: 0 })));
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain("국가 데이터를 불러오지 못했어요.");
+    const retryButton = alert?.querySelector("button");
+    expect(retryButton?.textContent).toBe("다시 시도");
+    const homeButton = alert?.querySelectorAll("button")[1];
+    expect(homeButton?.textContent).toBe("홈으로 이동");
+    await act(async () => homeButton?.click());
+    expect(state.router.push).toHaveBeenCalledWith("/");
+    await act(async () => retryButton?.click());
+    expect(loadWorld).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector('[role="status"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    state.worldReady = true;
+    state.loadWorld = null;
     dom.window.close();
   }
 });
