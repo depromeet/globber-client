@@ -147,6 +147,10 @@ it("GeoJSON을 못 받으면 오류 문구를 보여 주고 다시 시도 버튼
     expect(alert?.textContent).toContain("국가 데이터를 불러오지 못했어요.");
     const retryButton = alert?.querySelector("button");
     expect(retryButton?.textContent).toBe("다시 시도");
+    const homeButton = alert?.querySelectorAll("button")[1];
+    expect(homeButton?.textContent).toBe("홈으로 이동");
+    await act(async () => homeButton?.click());
+    expect(state.router.push).toHaveBeenCalledWith("/");
     await act(async () => retryButton?.click());
     expect(loadWorld).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[role="alert"]')).toBeNull();

@@ -18,6 +18,8 @@ import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { GlobeHeader } from "@/components/globe/GlobeHeader";
 import ListView from "@/components/listView/ListView";
 import { ZOOM_LEVELS } from "@/constants/clusteringConstants";
+import { WORLD_GEOJSON_WAIT_MS } from "@/constants/globeConfig";
+import { loadWorldFeatures } from "@/lib/globe/worldGeoJson";
 import { getBookmarks } from "@/services/bookmarkService";
 import { getDiariesList } from "@/services/diaryService";
 import { getGlobeData, getTravelInsight } from "@/services/memberService";
@@ -72,6 +74,10 @@ const GlobePage = () => {
 
   // 실제 API 데이터 로드
   useEffect(() => {
+    let waitTimer: ReturnType<typeof setTimeout> | undefined;
+    // 언마운트나 주소 변경 뒤 늦게 온 응답이 화면 상태를 바꾸거나 오류 화면으로 보내지 않도록 막음
+    let isCancelled = false;
+
     const loadData = async () => {
       try {
         const { uuid: myUuid } = getAuthInfo();
@@ -84,13 +90,29 @@ const GlobePage = () => {
         const isMyGlobeCheck = myUuid === urlUuid;
         setIsMyGlobe(isMyGlobeCheck);
 
+        // 지도 데이터는 일정 시간까지만 기다림
+        // 상한을 넘기면 진행 중인 요청을 Globe가 이어받아 스피너와 결과/실패 화면을 보여줌
+        const worldFeaturesReady = new Promise<void>(resolve => {
+          waitTimer = setTimeout(resolve, WORLD_GEOJSON_WAIT_MS);
+          loadWorldFeatures()
+            .catch(() => undefined)
+            .then(() => {
+              clearTimeout(waitTimer);
+              resolve();
+            });
+        });
+
         // 서로 기다릴 필요가 없는 지구본 데이터와 여행 기록 목록은 함께 요청한다 (GLB-203)
         // URL의 uuid로 지구본 데이터 요청 (토큰 없이)
         const [globeResponse, diaryData] = await Promise.all([
           // 실패를 빈 지구본으로 보이지 않도록 오류를 그대로 받아 이 화면이 오류 화면으로 보냄 (GLB-204)
           getGlobeData(urlUuid, undefined, false, { skipGlobalErrorHandling: true, throwOnError: true }),
           getDiariesList(urlUuid),
+          // 지도 데이터까지 받은 뒤 한 번에 화면을 바꿈
+          // 지도 실패는 막지 않고 Globe의 오류 화면이 다시 시도를 맡음
+          worldFeaturesReady,
         ]);
+        if (isCancelled) return;
         const globeMemberId = globeResponse?.data?.memberId;
 
         // memberId가 필요한 여행 인사이트와 (타인 지구본의) 북마크 상태도 함께 요청한다
@@ -103,6 +125,7 @@ const GlobePage = () => {
                 .catch(() => null)
             : Promise.resolve(null),
         ]);
+        if (isCancelled) return;
 
         // 여행 기록 데이터로 도시별/국가별 썸네일 생성
         const {
@@ -144,6 +167,7 @@ const GlobePage = () => {
         setTravelInsight(insightResponse || "");
         setIsDataLoaded(true);
       } catch (err) {
+        if (isCancelled) return;
         logger.error("Globe data load failed:", err);
 
         // 실패 시 빈 지구본 화면을 거치지 않도록 로딩 화면을 유지한 채 오류 화면으로 이동함 (GLB-204)
@@ -153,6 +177,11 @@ const GlobePage = () => {
 
     // API 데이터 로드
     loadData();
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(waitTimer);
+    };
   }, [urlUuid, router]);
 
   const hasBackButton = isZoomed || hasClusterSelected;

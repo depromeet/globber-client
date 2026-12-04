@@ -3,7 +3,9 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import { afterEach, expect, it, vi } from "vitest";
 
+import { WORLD_GEOJSON_WAIT_MS } from "@/constants/globeConfig";
 import { ApiError } from "@/lib/apiClient";
+import { loadWorldFeatures } from "@/lib/globe/worldGeoJson";
 import { getDiariesList } from "@/services/diaryService";
 import { getGlobeData } from "@/services/memberService";
 
@@ -22,6 +24,7 @@ vi.mock("@/components/common/Header", () => ({ Header: () => null }));
 vi.mock("@/components/globe/GlobeFooter", () => ({ GlobeFooter: () => null }));
 vi.mock("@/components/globe/GlobeHeader", () => ({ GlobeHeader: () => null }));
 vi.mock("@/components/listView/ListView", () => ({ default: () => null }));
+vi.mock("@/lib/globe/worldGeoJson", () => ({ loadWorldFeatures: vi.fn(() => Promise.resolve([])) }));
 vi.mock("@/utils/cookies", () => ({ getAuthInfo: () => ({}) }));
 vi.mock("@/services/bookmarkService", () => ({ getBookmarks: vi.fn() }));
 vi.mock("@/services/diaryService", () => ({ getDiariesList: vi.fn() }));
@@ -75,4 +78,67 @@ it("지구본 데이터 응답을 기다리지 않고 여행 기록 목록을 �
   });
   // getGlobeData는 끝나지 않는 상태지만 기록 목록 요청은 이미 나갔다
   expect(getDiariesList).toHaveBeenCalledExactlyOnceWith("shared-globe");
+});
+
+it("지도 데이터가 실패해도 오류 화면으로 이동하지 않고 정상 진행한다", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  vi.stubGlobal("window", { location: { pathname: "/globe/shared-globe", search: "" } });
+  router.replace.mockClear();
+  vi.mocked(loadWorldFeatures).mockClear();
+  vi.mocked(loadWorldFeatures).mockRejectedValueOnce(new Error("offline"));
+  vi.mocked(getGlobeData).mockResolvedValueOnce(null);
+  vi.mocked(getDiariesList).mockResolvedValueOnce([]);
+
+  await act(() => {
+    renderer = create(createElement(GlobePage));
+  });
+
+  expect(loadWorldFeatures).toHaveBeenCalledTimes(1);
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
+});
+
+it("지도 데이터가 끝나기 전에는 로딩 화면을 유지하고, 끝나면 내려간다", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  let finishMap: (features: never[]) => void = () => undefined;
+  vi.mocked(loadWorldFeatures).mockReturnValueOnce(new Promise(resolve => (finishMap = resolve)));
+  vi.mocked(getGlobeData).mockResolvedValueOnce(null);
+  vi.mocked(getDiariesList).mockResolvedValueOnce([]);
+
+  await act(() => {
+    renderer = create(createElement(GlobePage));
+  });
+  expect(JSON.stringify(renderer.toJSON())).toContain("지구본을 불러오고 있어요");
+
+  await act(async () => finishMap([]));
+  expect(JSON.stringify(renderer.toJSON())).not.toContain("지구본을 불러오고 있어요");
+  expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
+});
+
+it("지도 데이터가 대기 상한을 넘기면 기다리지 않고 진행한다", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("sessionStorage", { getItem: () => null });
+    vi.mocked(loadWorldFeatures).mockReturnValueOnce(new Promise(() => undefined));
+    vi.mocked(getGlobeData).mockResolvedValueOnce(null);
+    vi.mocked(getDiariesList).mockResolvedValueOnce([]);
+
+    await act(() => {
+      renderer = create(createElement(GlobePage));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WORLD_GEOJSON_WAIT_MS - 1);
+    });
+    expect(JSON.stringify(renderer.toJSON())).toContain("지구본을 불러오고 있어요");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
+  } finally {
+    vi.useRealTimers();
+  }
 });
