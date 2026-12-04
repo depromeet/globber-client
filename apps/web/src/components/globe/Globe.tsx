@@ -633,8 +633,10 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
     // 고정 크기 대신 지구본이 그려질 영역을 그대로 채워 화면 폭에 맞춘다 (GLB-230)
     if (globeLoading) {
       return (
-        <div role="status" aria-label="지구본을 불러오는 중" className="w-full h-full flex items-center justify-center">
+        <div role="status" className="w-full h-full flex items-center justify-center">
           <LoadingSpinner />
+          {/* aria-label만으로는 읽지 않는 스크린 리더가 있어 화면 밖 텍스트로 안내한다 */}
+          <span className="sr-only">지구본을 불러오는 중</span>
         </div>
       );
     }
