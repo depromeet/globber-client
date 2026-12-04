@@ -10,8 +10,6 @@ import { WORLD_COUNTRIES } from "@globber/shared/constants/worldCountries.genera
 // Globe 렌더러 설정 상수
 // 줌 레벨 관련 값(INITIAL_ALTITUDE, MAX_ZOOM 등)은 clusteringConstants.ts의 ZOOM_LEVELS.DEFAULT 참조
 export const GLOBE_CONFIG = {
-  WIDTH: 600, // 지구본 컴포넌트 너비 (px)
-  HEIGHT: 800, // 지구본 컴포넌트 높이 (px)
   MIN_ZOOM: 0.01, // 최소 줌 레벨
   CLUSTER_ZOOM: 0.17, // 2단계 줌 (나라 단위가 보이는 수준)
   MIN_DISTANCE: 110, // 최소 카메라 거리 (Globe.gl 단위 기준)
