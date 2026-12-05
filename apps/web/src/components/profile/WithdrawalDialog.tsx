@@ -87,7 +87,7 @@ export const WithdrawalDialog = ({ isOpen, onOpenChange, onConfirm, isLoading = 
               "flex flex-1 rounded-2xl h-[45px] px-5 py-3 justify-center items-center",
               "bg-surface-placeholder--8",
               "text-white text-[14px] font-bold ",
-              "hover:bg-surface-placeholder--16 transition-colors"
+              "enabled:hover:bg-surface-placeholder--16 transition-colors"
             )}
           >
             취소
@@ -99,7 +99,7 @@ export const WithdrawalDialog = ({ isOpen, onOpenChange, onConfirm, isLoading = 
               "flex flex-1 rounded-2xl h-[45px] px-5 py-3 justify-center items-center",
               "bg-state-warning!",
               "text-white text-[14px] font-bold ",
-              "hover:bg-[#ff5a3a]! transition-colors disabled:opacity-70"
+              "enabled:hover:bg-[#ff5a3a]! transition-colors"
             )}
           >
             {isLoading ? "탈퇴 중..." : "탈퇴하기"}

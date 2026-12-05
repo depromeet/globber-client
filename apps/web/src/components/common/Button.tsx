@@ -7,12 +7,12 @@ import type { BackButtonProps } from "@/types/button";
 import { cn } from "@/utils/cn";
 
 const iconButtonStyles = cn(
-  "inline-flex justify-center items-center rounded-2xl outline outline-gray-200 bg-white disabled:opacity-40 text-gray-700 font-medium",
-  "enabled:hover:bg-gray-50 enabled:hover:outline-gray-300 enabled:hover:text-gray-900 disabled:opacity-40"
+  "inline-flex justify-center items-center rounded-2xl outline outline-gray-200 bg-white disabled:opacity-50 text-gray-700 font-medium",
+  "enabled:hover:bg-gray-50 enabled:hover:outline-gray-300 enabled:hover:text-gray-900"
 );
 
 export const buttonVariants = cva(
-  "inline-flex justify-center items-center rounded-2xl disabled:opacity-40 cursor-pointer",
+  "inline-flex justify-center items-center rounded-2xl disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed",
   {
     variants: {
       variant: {

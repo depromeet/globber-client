@@ -134,16 +134,16 @@ export const ShareButton = ({ url, isFirstGlobe = false, screen }: ShareButtonPr
 
   return (
     <>
-      <button
+      <Button
         ref={shareButtonRef}
         type="button"
         onClick={handleShare}
         disabled={isLoading}
         className={cn(
-          "flex items-center justify-center transition-all hover:opacity-80 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+          "flex items-center justify-center transition-all enabled:hover:opacity-80",
           isFirstGlobe
-            ? "w-full px-12 py-[17px] rounded-2xl bg-[#00d9ff]"
-            : "p-2.5 rounded-full size-14 bg-surface-placeholder--8"
+            ? "w-full px-12 py-[17px] rounded-2xl bg-[#00d9ff] enabled:hover:bg-[#00d9ff]"
+            : "p-2.5 rounded-full size-14 bg-surface-placeholder--8 enabled:hover:bg-surface-placeholder--8"
         )}
         aria-label={isShared ? "공유 완료" : isLoading ? "공유 중..." : shareLabel}
       >
@@ -154,7 +154,7 @@ export const ShareButton = ({ url, isFirstGlobe = false, screen }: ShareButtonPr
         ) : (
           <ShareIcon className={`w-8 h-8 ${isLoading ? "animate-pulse" : ""}`} />
         )}
-      </button>
+      </Button>
       <Dialog open={manualCopyUrl !== null} onOpenChange={open => !open && setManualCopyUrl(null)}>
         <DialogContent
           className="w-11/12"
