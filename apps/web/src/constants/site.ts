@@ -8,6 +8,12 @@ export const DEFAULT_TITLE = "Globber(글로버) - 지구본 위에서, 나의 �
 export const DEFAULT_DESCRIPTION = "지구본으로 완성하는 여행 기록 서비스";
 
 /**
+ * 하위 화면의 탭 제목 형식
+ * 문자열 제목을 둔 레이아웃 아래로는 Next.js가 템플릿을 넘기지 않으므로, 하위 경로가 있는 레이아웃도 함께 씀 (GLB-359)
+ */
+export const TITLE_TEMPLATE = "%s | Globber";
+
+/**
  * 링크 공유 미리보기에 쓰는 대표 이미지
  * public/assets/thumbnail.webp의 실제 크기와 같아야 함 (GLB-361)
  */
