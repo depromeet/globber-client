@@ -188,17 +188,6 @@ const GlobePage = () => {
 
   if (!isDataLoaded) return <GlobeLoadingState />;
 
-  if (travelPatterns.length === 0) {
-    return (
-      <div className="w-full h-dvh flex items-center justify-center">
-        <div className="text-white text-xl text-center">
-          <div>🌍 여행 데이터가 없어요</div>
-          <div className="text-sm text-gray-400 mt-2">사진을 추가해 여행 기록을 만들어보세요</div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="overflow-hidden text-text-primary relative flex flex-col h-dvh">
       <div className="max-w-lg mx-auto w-full relative z-20">

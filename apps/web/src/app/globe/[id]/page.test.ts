@@ -3,6 +3,8 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import { afterEach, expect, it, vi } from "vitest";
 
+import { Header } from "@/components/common/Header";
+import { GlobeFooter } from "@/components/globe/GlobeFooter";
 import { WORLD_GEOJSON_WAIT_MS } from "@/constants/globeConfig";
 import { ApiError } from "@/lib/apiClient";
 import { loadWorldFeatures } from "@/lib/globe/worldGeoJson";
@@ -66,7 +68,6 @@ it("공유 지구본 데이터를 불러오지 못하면 빈 지구본 대신 �
   });
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/error?type=404");
   expect(renderer.root.findAllByProps({ role: "status" })).toHaveLength(1);
-  expect(JSON.stringify(renderer.toJSON())).not.toContain("여행 데이터가 없어요");
 });
 
 it("지구본 데이터 응답을 기다리지 않고 여행 기록 목록을 함께 요청한다 (GLB-203)", async () => {
@@ -96,7 +97,7 @@ it("지도 데이터가 실패해도 오류 화면으로 이동하지 않고 정
 
   expect(loadWorldFeatures).toHaveBeenCalledTimes(1);
   expect(router.replace).not.toHaveBeenCalled();
-  expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
+  expect(JSON.stringify(renderer.toJSON())).not.toContain("지구본을 불러오고 있어요");
 });
 
 it("지도 데이터가 끝나기 전에는 로딩 화면을 유지하고, 끝나면 내려간다", async () => {
@@ -114,7 +115,6 @@ it("지도 데이터가 끝나기 전에는 로딩 화면을 유지하고, 끝�
 
   await act(async () => finishMap([]));
   expect(JSON.stringify(renderer.toJSON())).not.toContain("지구본을 불러오고 있어요");
-  expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
 });
 
 it("지도 데이터가 대기 상한을 넘기면 기다리지 않고 진행한다", async () => {
@@ -137,8 +137,25 @@ it("지도 데이터가 대기 상한을 넘기면 기다리지 않고 진행한
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
-    expect(JSON.stringify(renderer.toJSON())).toContain("여행 데이터가 없어요");
+    expect(JSON.stringify(renderer.toJSON())).not.toContain("지구본을 불러오고 있어요");
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("기록이 0건이어도 헤더와 하단 메뉴를 보여 다른 화면으로 이동할 수 있다 (GLB-233)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  vi.mocked(getGlobeData).mockResolvedValueOnce({
+    status: "success",
+    data: { nickname: "여행자", cityCount: 0, countryCount: 0, regions: [] },
+  } as unknown as Awaited<ReturnType<typeof getGlobeData>>);
+  vi.mocked(getDiariesList).mockResolvedValueOnce([]);
+
+  await act(() => {
+    renderer = create(createElement(GlobePage));
+  });
+
+  expect(renderer.root.findAllByType(Header)).toHaveLength(1);
+  expect(renderer.root.findAllByType(GlobeFooter)).toHaveLength(1);
 });
