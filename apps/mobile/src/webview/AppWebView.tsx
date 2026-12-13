@@ -107,7 +107,9 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
         source={{ uri: env.WEB_URL }}
         style={styles.webView}
         // 웹 로그인(쿠키)이 WebView 안에서 유지되도록 쿠키/스토리지 허용
-        sharedCookiesEnabled
+        // iOS는 WebView 자체 저장소(WKWebsiteDataStore)만으로 쿠키가 앱 재실행 뒤에도 유지된다.
+        // 앱 공용 저장소와 동기화(sharedCookiesEnabled)를 켜면 웹이 지운 쿠키(로그아웃 등)가 재실행 때 되살아나므로 끈다 (GLB-409)
+        sharedCookiesEnabled={false}
         thirdPartyCookiesEnabled
         domStorageEnabled
         javaScriptEnabled
