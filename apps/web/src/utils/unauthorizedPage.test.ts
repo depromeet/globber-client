@@ -31,11 +31,6 @@ describe("401 화면 인증 쿠키 정리 (GLB-410)", () => {
     expect(shouldClearAuthOnUnauthorizedPage()).toBe(true);
   });
 
-  it("앱 안에서 이동해 온 401 화면이면 문서가 뒤로 가기로 열렸어도 정리한다", () => {
-    stubWindow({ navigation: { type: "back_forward", name: "https://globber.world/globe/abc" } });
-    expect(shouldClearAuthOnUnauthorizedPage()).toBe(true);
-  });
-
   it("이미 정리한 history 항목에 뒤로 가기로 돌아오면 정리하지 않는다", () => {
     const history = stubWindow({ state: { __NA: true }, navigation: { type: "navigate", name: ERROR_URL } });
     markUnauthorizedPageCleared();
@@ -43,16 +38,19 @@ describe("401 화면 인증 쿠키 정리 (GLB-410)", () => {
     expect(shouldClearAuthOnUnauthorizedPage()).toBe(false);
   });
 
-  it("뒤로·앞으로 가기로 401 주소를 다시 연 문서면 정리하지 않는다", () => {
-    stubWindow({ navigation: { type: "back_forward", name: ERROR_URL } });
-    expect(shouldClearAuthOnUnauthorizedPage()).toBe(false);
+  it("뒤로 가기로 열린 문서에서 앱 안 이동으로 같은 401 주소에 새로 오면 정리한다", () => {
+    // 표시가 없는 새 history 항목 (router.push/replace로 다시 온 경우)
+    stubWindow({ state: { __NA: true }, navigation: { type: "back_forward", name: ERROR_URL } });
+    expect(shouldClearAuthOnUnauthorizedPage()).toBe(true);
   });
 
-  it("Navigation Timing을 지원하지 않는 브라우저에서는 표시만 보고 판단한다", () => {
-    vi.stubGlobal("window", {
-      history: { state: null, replaceState: vi.fn() },
-      location: { href: ERROR_URL },
-    });
+  it("표시를 남긴 뒤 다른 화면에 갔다가 뒤로 가기로 돌아오면 정리하지 않는다", () => {
+    const history = stubWindow({ state: { __NA: true } });
+    markUnauthorizedPageCleared();
+    const marked = history.state;
+    history.state = { __NA: true, other: 1 };
     expect(shouldClearAuthOnUnauthorizedPage()).toBe(true);
+    history.state = marked;
+    expect(shouldClearAuthOnUnauthorizedPage()).toBe(false);
   });
 });
