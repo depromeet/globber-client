@@ -1,7 +1,43 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { shouldLoadInWebView } from "./navigationPolicy.ts";
+import { isLoginFlowUrl, isPostLoginPageUrl, shouldLoadInWebView } from "./navigationPolicy.ts";
+
+describe("isLoginFlowUrl", () => {
+  it("카카오 도메인과 서비스의 OAuth 경로는 로그인 진행 중으로 본다", () => {
+    assert.equal(isLoginFlowUrl("https://accounts.kakao.com/login?continue=x", WEB_URL), true);
+    assert.equal(isLoginFlowUrl("https://kauth.kakao.com/oauth/authorize", WEB_URL), true);
+    assert.equal(isLoginFlowUrl("https://globber.world/login/oauth/start", WEB_URL), true);
+    assert.equal(isLoginFlowUrl("https://globber.world/login/oauth/success?state=a&code=b", WEB_URL), true);
+    assert.equal(isLoginFlowUrl("https://globber.world/login/oauth2/code/kakao?code=c", WEB_URL), true);
+  });
+
+  it("로그인 화면·약관·서비스 화면·다른 도메인은 로그인 진행 중이 아니다", () => {
+    assert.equal(isLoginFlowUrl("https://globber.world/login", WEB_URL), false);
+    assert.equal(isLoginFlowUrl("https://globber.world/login?error=oauth_failed", WEB_URL), false);
+    assert.equal(isLoginFlowUrl("https://globber.world/terms", WEB_URL), false);
+    assert.equal(isLoginFlowUrl("https://globber.world/globe/abc", WEB_URL), false);
+    assert.equal(isLoginFlowUrl("https://evil.example/login/oauth/start", WEB_URL), false);
+    assert.equal(isLoginFlowUrl("about:blank", WEB_URL), false);
+  });
+});
+
+describe("isPostLoginPageUrl", () => {
+  it("/login 아래가 아닌 서비스 화면이면 로그인 후 화면으로 본다", () => {
+    assert.equal(isPostLoginPageUrl("https://globber.world/globe/abc", WEB_URL), true);
+    assert.equal(isPostLoginPageUrl("https://globber.world/nation-select", WEB_URL), true);
+    assert.equal(isPostLoginPageUrl("https://globber.world", WEB_URL), true);
+    assert.equal(isPostLoginPageUrl("https://dev.globber.world/globe/abc", "https://dev.globber.world"), true);
+  });
+
+  it("로그인 화면(실패 안내 포함)과 OAuth 경로, 다른 도메인은 제외한다", () => {
+    assert.equal(isPostLoginPageUrl("https://globber.world/login", WEB_URL), false);
+    assert.equal(isPostLoginPageUrl("https://globber.world/login?error=oauth_failed", WEB_URL), false);
+    assert.equal(isPostLoginPageUrl("https://globber.world/login/oauth/success", WEB_URL), false);
+    assert.equal(isPostLoginPageUrl("https://globber.world/loginx", WEB_URL), true);
+    assert.equal(isPostLoginPageUrl("https://accounts.kakao.com/login", WEB_URL), false);
+  });
+});
 
 const WEB_URL = "https://globber.world";
 
