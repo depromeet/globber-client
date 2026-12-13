@@ -44,14 +44,56 @@ const isSameSite = (hostname: string, webHostname: string): boolean => {
   return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`);
 };
 
+const isKakaoHost = (hostname: string): boolean => KAKAO_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+
+/** 서비스 도메인(웹 주소와 같은 사이트)의 주소인지 확인함 */
+const isServiceUrl = (url: string, webUrl: string): boolean => {
+  const hostname = getHostname(url);
+  const webHostname = getHostname(webUrl);
+  return Boolean(hostname && webHostname && isSameSite(hostname, webHostname));
+};
+
+/** http(s) URL의 경로(authority 뒤 첫 `/`부터 `?`, `#` 전까지)를 꺼내고, 없으면 "/"를 돌려줌 */
+const getPathname = (url: string): string => {
+  const match = /^https?:\/\/[^/\\?#]*([^?#]*)/i.exec(url.trim());
+  const path = match?.[1].replace(/\\/g, "/") ?? "";
+  return path || "/";
+};
+
 export const shouldLoadInWebView = (url: string, webUrl: string): boolean => {
   if (url === "about:blank") return true;
 
   const hostname = getHostname(url);
   if (!hostname) return false;
 
-  const webHostname = getHostname(webUrl);
-  if (webHostname && isSameSite(hostname, webHostname)) return true;
+  if (isServiceUrl(url, webUrl)) return true;
 
-  return KAKAO_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+  return isKakaoHost(hostname);
+};
+
+/**
+ * 카카오 로그인 진행 중인 주소(카카오 도메인, 서비스의 /login/oauth/*, 백엔드 콜백 /login/oauth2/*)인지 확인함
+ * 로그인 화면에서 약관을 열었다가 돌아오는 기록은 남겨야 하므로 로그인 화면(/login) 자체는 제외함
+ * @param url - 확인할 주소
+ * @param webUrl - WebView가 여는 서비스 주소
+ * @returns 로그인 진행 중인 주소면 true
+ */
+export const isLoginFlowUrl = (url: string, webUrl: string): boolean => {
+  const hostname = getHostname(url);
+  if (!hostname) return false;
+  if (isKakaoHost(hostname)) return true;
+  return isServiceUrl(url, webUrl) && getPathname(url).startsWith("/login/oauth");
+};
+
+/**
+ * 로그인을 마치고 들어온 서비스 화면(/login 아래가 아닌 서비스 주소)인지 확인함
+ * 로그인에 실패하면 /login?error=...로 돌아오므로 /login 아래는 제외함
+ * @param url - 확인할 주소
+ * @param webUrl - WebView가 여는 서비스 주소
+ * @returns 로그인 후 서비스 화면이면 true
+ */
+export const isPostLoginPageUrl = (url: string, webUrl: string): boolean => {
+  if (!isServiceUrl(url, webUrl)) return false;
+  const pathname = getPathname(url);
+  return pathname !== "/login" && !pathname.startsWith("/login/");
 };
