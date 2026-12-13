@@ -50,7 +50,7 @@ echo "EXPO_PUBLIC_WEB_URL=https://dev.globber.world" > apps/mobile/.env.local
 ```
 
 - `EXPO_PUBLIC_*` 값은 번들을 만들 때 코드에 들어갑니다. 값을 바꾼 뒤에는 번들러를 다시 켜고, 바뀌지 않으면 `pnpm --filter @globber/mobile exec expo start --clear`로 캐시를 지웁니다.
-- 로컬 웹 주소로는 카카오 로그인을 끝까지 확인하기 어렵습니다. 로그인이 끝나면 백엔드가 환경에 정해진 웹 주소(개발 서버는 `dev.globber.world`)로 돌려보내는데, 앱은 `localhost`와 다른 도메인을 외부 브라우저로 넘깁니다(`src/webview/navigationPolicy.ts`). 로그인 흐름은 개발 서버 주소로 확인하세요.
+- 로그인 후 돌아올 주소는 웹이 요청한 주소로 정합니다(`apps/web/src/app/login/oauth/start/route.ts`). 그래서 로컬 웹에서도 로그인 흐름을 확인할 수 있습니다. 실기기에서 터널로 볼 때는 `pnpm dev:tunnel`로 실행해야 로그인 후 터널 주소로 돌아옵니다.
 
 ## WebView 디버깅
 
