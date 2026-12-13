@@ -146,15 +146,13 @@ pnpm start
 앱은 웹(Next.js)을 **WebView로 보여주는 셸**입니다. 화면·API·로그인은 모두 웹이 처리합니다.
 
 ```bash
-pnpm dev:mobile   # Expo 개발 서버 (Expo Go 또는 개발 빌드)
-pnpm ios          # iOS 시뮬레이터
-pnpm android      # Android 에뮬레이터
+pnpm ios          # iOS 개발 빌드를 만들어 시뮬레이터에서 실행 (expo run:ios, 실행 전 export LANG=en_US.UTF-8)
+pnpm android      # Android 개발 빌드를 만들어 에뮬레이터에서 실행 (expo run:android)
+pnpm dev:mobile   # 개발 빌드가 이미 설치되어 있을 때 번들러만 실행
 ```
 
-- 기본 접속 주소는 `https://globber.world` 입니다. 로컬 웹을 보려면 `EXPO_PUBLIC_WEB_URL=http://localhost:3000 pnpm dev:mobile` (Android 에뮬레이터는 `http://10.0.2.2:3000`)
-- 서비스 도메인과 카카오 로그인 도메인만 WebView 안에서 이동하고, 그 외 링크/커스텀 스킴(`kakaotalk://`, `tel:` 등)은 시스템에 위임합니다 (`apps/mobile/src/webview/navigationPolicy.ts`)
-- 웹에서는 User-Agent의 `GlobberApp/<버전>` 으로 앱 안 여부를 구분할 수 있습니다
-- 번들링만 검증하려면 `pnpm --filter @globber/mobile bundle:check`
+- 기본 접속 주소는 운영(`https://globber.world`)이고, `EXPO_PUBLIC_WEB_URL`로 개발 서버·로컬 웹 주소로 바꿀 수 있습니다
+- 환경별 주소 전환, WebView 디버깅, Release 빌드 확인 방법은 [apps/mobile/README.md](apps/mobile/README.md) 참고
 - 로그인 실기기 검증·스토어 심사 관련 확인 항목은 [docs/mobile/backend-questions.md](docs/mobile/backend-questions.md) 참고
 
 ## AI Assistant (Claude Code · Codex)

@@ -111,6 +111,8 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
         thirdPartyCookiesEnabled
         domStorageEnabled
         javaScriptEnabled
+        // 개발 빌드에서만 Safari 웹 속성(iOS)·chrome://inspect(Android)로 WebView 안의 웹을 디버깅할 수 있게 합니다.
+        webviewDebuggingEnabled={__DEV__}
         applicationNameForUserAgent={APP_USER_AGENT_NAME}
         originWhitelist={["*"]}
         setSupportMultipleWindows={false}
