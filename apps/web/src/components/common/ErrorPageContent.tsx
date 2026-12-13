@@ -11,6 +11,7 @@ import Error404Icon from "@/assets/icons/404_error.webp";
 import Error500Icon from "@/assets/icons/500_error.webp";
 import { Button } from "@/components/common/Button";
 import { clearAuthCookies } from "@/utils/cookies";
+import { markUnauthorizedPageCleared, shouldClearAuthOnUnauthorizedPage } from "@/utils/unauthorizedPage";
 
 type ErrorPageContentProps = {
   errorType: ErrorType;
@@ -24,8 +25,11 @@ export const ErrorPageContent = ({ errorType, retryPath, onRetry }: ErrorPageCon
   const router = useRouter();
 
   // 만료된 인증 쿠키가 남아 있으면 미들웨어가 /login을 지구본으로 되돌리므로, 401 화면에 들어오면 바로 정리한다
+  // 다시 로그인한 뒤 뒤로 가기로 이 화면을 다시 지나갈 때는 새 로그인을 지우지 않는다 (GLB-410)
   useEffect(() => {
-    if (errorType === "401") clearAuthCookies();
+    if (errorType !== "401" || !shouldClearAuthOnUnauthorizedPage()) return;
+    clearAuthCookies();
+    markUnauthorizedPageCleared();
   }, [errorType]);
 
   const handleLogin = () => {
