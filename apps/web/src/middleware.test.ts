@@ -2,8 +2,17 @@ import { NextRequest } from "next/server";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const { mockEnv } = vi.hoisted(() => ({
+  mockEnv: {
+    API_BASE_URL: "https://api.example.test",
+    IS_LOCAL_DEV: false,
+    COOKIE_DOMAIN: undefined,
+    MAINTENANCE_MODE: false,
+  },
+}));
+
 vi.mock("@/config/env", () => ({
-  env: { API_BASE_URL: "https://api.example.test", IS_LOCAL_DEV: false, COOKIE_DOMAIN: undefined },
+  env: mockEnv,
 }));
 
 import { middleware } from "./middleware";
@@ -25,7 +34,37 @@ const makeRequest = (path: string, cookies: Record<string, string>) =>
     },
   });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  mockEnv.MAINTENANCE_MODE = false;
+  vi.unstubAllGlobals();
+});
+
+describe("점검 모드 WebView 응답 (GLB-416)", () => {
+  it.each(["/record?from=app&tab=photos", "/globe/shared-id?return=%2Fprofile"])(
+    "%s 요청은 쿼리를 유지한 채 503 점검 페이지로 rewrite한다",
+    async path => {
+      mockEnv.MAINTENANCE_MODE = true;
+      const response = await middleware(makeRequest(path, {}));
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Retry-After")).toBe("3600");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      const rewrite = new URL(response.headers.get("x-middleware-rewrite")!);
+      const requestUrl = new URL(`https://globber.world${path}`);
+      expect(rewrite.pathname).toBe("/maintenance");
+      expect(rewrite.search).toBe(requestUrl.search);
+    }
+  );
+
+  it("점검 페이지 자체는 rewrite 없이 우회한다", async () => {
+    mockEnv.MAINTENANCE_MODE = true;
+    const response = await middleware(makeRequest("/maintenance?source=app", {}));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(response.headers.get("Retry-After")).toBeNull();
+  });
+});
 
 describe("미들웨어의 만료 토큰 재발급 (GLB-201)", () => {
   it("만료된 토큰이면 RefreshToken으로 재발급해 응답과 이번 요청 쿠키에 새 토큰을 넣는다", async () => {

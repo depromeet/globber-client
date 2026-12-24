@@ -102,39 +102,45 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
 
   return (
     <View style={styles.container}>
-      <WebView
-        ref={webViewRef}
-        source={{ uri: env.WEB_URL }}
-        style={styles.webView}
-        // 웹 로그인(쿠키)이 WebView 안에서 유지되도록 쿠키/스토리지 허용
-        sharedCookiesEnabled
-        thirdPartyCookiesEnabled
-        domStorageEnabled
-        javaScriptEnabled
-        applicationNameForUserAgent={APP_USER_AGENT_NAME}
-        originWhitelist={["*"]}
-        setSupportMultipleWindows={false}
-        allowsBackForwardNavigationGestures
-        allowsInlineMediaPlayback
-        bounces={false}
-        overScrollMode="never"
-        onNavigationStateChange={handleNavigationStateChange}
-        onShouldStartLoadWithRequest={handleShouldStartLoad}
-        onLoadEnd={onReady}
-        onLoadStart={() => setHasError(false)}
-        onError={() => setHasError(true)}
-        onHttpError={event => {
-          const { statusCode } = event.nativeEvent;
-          // 503은 웹 점검 모드 응답(점검 안내 페이지)이므로 에러 화면으로 덮지 않습니다.
-          if (statusCode >= 500 && statusCode !== MAINTENANCE_STATUS_CODE) setHasError(true);
-        }}
-        startInLoadingState
-        renderLoading={() => (
-          <View style={styles.loading}>
-            <ActivityIndicator color={theme.textPrimary} />
-          </View>
-        )}
-      />
+      <View style={styles.webViewWrapper} aria-hidden={hasError}>
+        <WebView
+          ref={webViewRef}
+          source={{ uri: env.WEB_URL }}
+          style={styles.webView}
+          // 웹 로그인(쿠키)이 WebView 안에서 유지되도록 쿠키/스토리지 허용
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
+          domStorageEnabled
+          javaScriptEnabled
+          applicationNameForUserAgent={APP_USER_AGENT_NAME}
+          originWhitelist={["*"]}
+          setSupportMultipleWindows={false}
+          allowsBackForwardNavigationGestures
+          allowsInlineMediaPlayback
+          bounces={false}
+          overScrollMode="never"
+          onNavigationStateChange={handleNavigationStateChange}
+          onShouldStartLoadWithRequest={handleShouldStartLoad}
+          onLoadEnd={onReady}
+          onLoadStart={() => setHasError(false)}
+          onError={event => {
+            // WebView 기본 오류 화면과 앱 오류 안내의 중복 노출 방지
+            event.preventDefault();
+            setHasError(true);
+          }}
+          onHttpError={event => {
+            const { statusCode } = event.nativeEvent;
+            // 503 점검 안내 페이지 보호
+            if (statusCode >= 500 && statusCode !== MAINTENANCE_STATUS_CODE) setHasError(true);
+          }}
+          startInLoadingState
+          renderLoading={() => (
+            <View style={styles.loading}>
+              <ActivityIndicator color={theme.textPrimary} />
+            </View>
+          )}
+        />
+      </View>
       {hasError ? <ErrorView onRetry={handleRetry} /> : null}
     </View>
   );
@@ -142,6 +148,7 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
+  webViewWrapper: { flex: 1 },
   webView: { flex: 1, backgroundColor: theme.background },
   loading: {
     position: "absolute",
