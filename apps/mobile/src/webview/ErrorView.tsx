@@ -39,10 +39,12 @@ const styles = StyleSheet.create({
   description: { color: theme.textSecondary, fontSize: 14, textAlign: "center" },
   button: {
     marginTop: 12,
+    minHeight: 44,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,
     backgroundColor: theme.surface,
+    justifyContent: "center",
   },
   buttonLabel: { color: theme.textPrimary, fontSize: 14, fontWeight: "500" },
   pressed: { opacity: 0.85 },
