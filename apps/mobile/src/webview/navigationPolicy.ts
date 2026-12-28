@@ -44,6 +44,14 @@ const isSameSite = (hostname: string, webHostname: string): boolean => {
   return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`);
 };
 
+const isKakaoHost = (hostname: string): boolean => KAKAO_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+
+/** 카카오 로그인 화면(카카오 도메인)의 주소인지 확인함 */
+export const isKakaoUrl = (url: string): boolean => {
+  const hostname = getHostname(url);
+  return hostname !== null && isKakaoHost(hostname);
+};
+
 export const shouldLoadInWebView = (url: string, webUrl: string): boolean => {
   if (url === "about:blank") return true;
 
@@ -53,5 +61,5 @@ export const shouldLoadInWebView = (url: string, webUrl: string): boolean => {
   const webHostname = getHostname(webUrl);
   if (webHostname && isSameSite(hostname, webHostname)) return true;
 
-  return KAKAO_HOST_SUFFIXES.some(suffix => hostname.endsWith(suffix));
+  return isKakaoHost(hostname);
 };

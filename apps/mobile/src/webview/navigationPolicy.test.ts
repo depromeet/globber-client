@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { shouldLoadInWebView } from "./navigationPolicy.ts";
+import { isKakaoUrl, shouldLoadInWebView } from "./navigationPolicy.ts";
 
 const WEB_URL = "https://globber.world";
 
@@ -56,5 +56,15 @@ describe("shouldLoadInWebView", () => {
     expectLoad("http://192.168.2.2/", false, "http://10.0.2.2:3000");
     expectLoad("http://localhost:3000/x", true, "http://localhost:3000");
     expectLoad("http://evil.localhost/", false, "http://localhost:3000");
+  });
+});
+
+describe("isKakaoUrl", () => {
+  it("카카오 도메인만 카카오 화면으로 본다", () => {
+    assert.equal(isKakaoUrl("https://accounts.kakao.com/login/?continue=x"), true);
+    assert.equal(isKakaoUrl("https://kauth.kakao.com/oauth/authorize"), true);
+    assert.equal(isKakaoUrl("https://globber.world/login?next=accounts.kakao.com"), false);
+    assert.equal(isKakaoUrl("https://evil.example/?a=b@accounts.kakao.com"), false);
+    assert.equal(isKakaoUrl("about:blank"), false);
   });
 });
