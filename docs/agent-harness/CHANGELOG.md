@@ -2,6 +2,10 @@
 
 Claude·Codex 하네스(`.claude/`, `.codex/`, `.agents/`), 공용 규칙(`docs/agent-rules/`), 인계 계약의 변경을 이 파일 하나에 기록한다. Claude판과 Codex판은 짝으로 함께 바뀌므로 도구별로 나누지 않는다.
 
+## 2026-12-28 - 확대 차단 영역 규칙 보강 (GLB-420)
+
+- `mobile-web.md`에 확대를 막는 컨테이너는 `touchstart` 리스너와 `touch-action: none`을 함께 쓰는 규칙 추가
+
 ## 2026-11-18 - PR #378 하네스 리뷰 반영 (GLB-396)
 
 - 공용 원본 `seungness@dc9ab0e`의 작업 검증, 질문·메모리·중단 판정, 위임 및 테스트 보완을 반영했습니다.
