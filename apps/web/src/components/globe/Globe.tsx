@@ -26,6 +26,7 @@ import {
 } from "@/lib/globe/eventHandlers";
 import { createGlobeMaterial } from "@/lib/globe/globeMaterial";
 import { createLabelElementCache } from "@/lib/globe/labelElementCache";
+import { attachLabelPinch } from "@/lib/globe/labelPinch";
 import {
   attachThumbnailFallback,
   calculateLabelPosition,
@@ -623,8 +624,10 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
 
       container.addEventListener("wheel", preventZoom, { passive: false });
       container.addEventListener("touchstart", preventTouchZoom, { passive: false });
+      const detachLabelPinch = attachLabelPinch(container);
 
       return () => {
+        detachLabelPinch();
         container.removeEventListener("wheel", preventZoom);
         container.removeEventListener("touchstart", preventTouchZoom);
       };
@@ -675,6 +678,8 @@ const Globe = forwardRef<GlobeRef, GlobeProps>(
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          // 캔버스에만 걸린 touch-action이 라벨에는 적용되지 않아, 라벨에서 시작한 핀치가 브라우저를 확대하는 것을 막는다 (GLB-420)
+          touchAction: "none",
         }}
       >
         <GlobeComponent
