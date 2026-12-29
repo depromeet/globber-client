@@ -16,6 +16,7 @@ vi.mock("react-native", () => ({
 vi.mock("react-native-webview", () => ({ WebView: "webview" }));
 vi.mock("expo-constants", () => ({ default: { expoConfig: { version: "test" } } }));
 
+import { theme } from "../theme";
 import { AppWebView } from "./AppWebView";
 
 let renderer: ReactTestRenderer | undefined;
@@ -117,4 +118,16 @@ it("로드 종료를 onReady로 전달하고 재시도 후 재실패도 오류 �
   expect(reload).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(renderer?.toJSON())).toContain(errorText);
   expect(onReady).toHaveBeenCalledTimes(1);
+});
+
+it("카카오 화면에서만 WebView 배경을 밝게 바꾸고 서비스 화면으로 돌아오면 되돌린다", async () => {
+  const { webview } = await renderWebView();
+  const background = () => Object.assign({}, ...webview().props.style.filter(Boolean)).backgroundColor;
+  const moveTo = (url: string) => act(() => webview().props.onNavigationStateChange({ url, canGoBack: true }));
+
+  expect(background()).toBe(theme.background);
+  await moveTo("https://accounts.kakao.com/login/?continue=x");
+  expect(background()).toBe(theme.kakaoBackground);
+  await moveTo("https://globber.world/globe/abc");
+  expect(background()).toBe(theme.background);
 });

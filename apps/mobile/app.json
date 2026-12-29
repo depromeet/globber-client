@@ -27,6 +27,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "./plugins/withCookieFlush",
       [
         "expo-splash-screen",
         {

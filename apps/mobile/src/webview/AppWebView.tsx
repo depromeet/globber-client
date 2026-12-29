@@ -9,7 +9,7 @@ import { env } from "../config/env";
 import { theme } from "../theme";
 import { ErrorView } from "./ErrorView";
 import { type IntentUrl, parseIntentUrl } from "./intentUrl";
-import { shouldLoadInWebView } from "./navigationPolicy";
+import { isKakaoUrl, shouldLoadInWebView } from "./navigationPolicy";
 
 type AppWebViewProps = {
   /** 첫 화면 로드가 끝나면(성공/실패 모두) 호출됩니다. 스플래시를 숨기는 데 사용합니다. */
@@ -26,6 +26,7 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
   const webViewRef = useRef<WebView>(null);
   const canGoBackRef = useRef(false);
   const [hasError, setHasError] = useState(false);
+  const [isKakaoPage, setIsKakaoPage] = useState(false);
 
   // Android 하드웨어 뒤로가기: 웹 히스토리가 있으면 웹에서 뒤로, 없으면 앱 종료
   useEffect(() => {
@@ -44,6 +45,7 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
 
   const handleNavigationStateChange = useCallback((state: WebViewNavigation) => {
     canGoBackRef.current = state.canGoBack;
+    setIsKakaoPage(isKakaoUrl(state.url));
   }, []);
 
   /**
@@ -106,7 +108,8 @@ export const AppWebView = ({ onReady }: AppWebViewProps) => {
         <WebView
           ref={webViewRef}
           source={{ uri: env.WEB_URL }}
-          style={styles.webView}
+          // 카카오 화면은 배경이 투명해 앱의 어두운 배경이 비치면 입력한 글자가 보이지 않음 (GLB-413)
+          style={[styles.webView, isKakaoPage && styles.kakaoPage]}
           // 웹 로그인(쿠키)이 WebView 안에서 유지되도록 쿠키/스토리지 허용
           sharedCookiesEnabled
           thirdPartyCookiesEnabled
@@ -150,6 +153,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
   webViewWrapper: { flex: 1 },
   webView: { flex: 1, backgroundColor: theme.background },
+  kakaoPage: { backgroundColor: theme.kakaoBackground },
   loading: {
     position: "absolute",
     top: 0,

@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "lint:check": "eslint .",
     "bundle:check": "expo export --platform ios --output-dir .expo-export",
-    "test": "node --experimental-strip-types --no-warnings --test \"src/**/*.test.ts\""
+    "test": "node --experimental-strip-types --no-warnings --test \"src/**/*.test.ts\" \"plugins/**/*.test.ts\""
   },
   "dependencies": {
     "@globber/tokens": "workspace:*",
